@@ -77,7 +77,7 @@ model file's sha256 must match the one the database was built against.
 
 ```sh
 run-mtea models list          # every model found, its task lists, and any problems
-run-mtea analyze TAS expr.tsv ... --mapping-strategy context-aware --model Human-GEM-2.0.1
+run-mtea analyze TAS expr.tsv ... --mapping-strategy context-aware --model Human-GEM-2.0.1-gpr1
 ```
 
 Models are found under `$MTEAPY_MODELS` (os.pathsep-separated) if set, else

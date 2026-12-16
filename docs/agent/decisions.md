@@ -4,6 +4,27 @@ Newest first. Each entry is here because the reasoning isn't obvious
 from the diff alone -- if you're about to "simplify" or "fix" one of
 these, read the entry first.
 
+## Bundled model is Human-GEM 2.0.1 with three corrected GPRs, key `Human-GEM-2.0.1-gpr1` (2026-12-16)
+
+`MAR06914`, `MAR13081` (complex IV) and `MAR06916` (ATP synthase) AND-ed a tissue-restricted paralog (`COX7B2`: >1 TPM
+in 1/68 GTEx v10 tissues; `ATP5MGL`: max 0.24 TPM) with the ubiquitous subunit it substitutes for (`COX7B`,
+`ATP5MG`), so oxidative phosphorylation, which almost every task route contains, scored as off in nearly every tissue.
+They are now `(COX7B or COX7B2)` and `(ATP5MG or ATP5MGL)`. Done as a **model fix, not a scoring option**: the change
+lives in the fork (`bsc-life/Human-GEM`, branch `gpr-curation-2.0.1`, from the `v2.0.1` tag, with
+`model/GPR_CHANGES.md` giving the reasons and the GTEx evidence), and the bundled SBML is that branch's
+`Human-GEM.xml` (the earlier file was byte-identical to the v2.0.1 tag's). Why not the fork's `main`: it is past
+v2.0.1 and `upstream/main` is v2.1.1 with a different reaction set (12748 vs 12877), which would invalidate the routes.
+
+GPRs do not enter the routes or their fingerprint (they hash reaction sets), so `routes.db` was **not recomputed**:
+only `models.sha256` and `models.version` were updated (`2.0.1-gpr1`), the manifest points at
+`HumanGEM_v201_gpr1.xml` with the new sha256, and both task lists' routes fingerprints were checked unchanged.
+The model key changed (`Human-GEM-2.0.1` -> `Human-GEM-2.0.1-gpr1`), so results files saved before are refused
+(model hash) and `--model Human-GEM-2.0.1` in scripts/notebooks must be updated; outputs must be regenerated.
+Effect (TAS, GTEx v10 tissue medians): zero cells 89.0% -> 30.8% on `HumanGEM-Full` and 25.3% -> 7.1% on `CellFie`.
+Open: the ATP synthase c subunits `ATP5MC1/2/3` (and pseudogene `ATP5F1EP2`) are still ANDed in `MAR06916`;
+literature references and an upstream issue are still to do; the `.mat`/`.xlsx` in the fork still have the old GPRs.
+If Human-GEM 2.1.1 is ever adopted, routes must be re-enumerated and this fix re-checked against it.
+
 ## One results file for the CLI and the web app (2026-11-04)
 
 `mteapy.results` holds what both front ends do -- `score_run` (score a task list with TAS/CellFie/TIDE, context-aware)

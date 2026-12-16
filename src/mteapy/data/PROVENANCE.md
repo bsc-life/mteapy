@@ -19,23 +19,21 @@ the newer generation doesn't try to reproduce the older one's numbers.
 
 ## Context-aware scoring generation (newer)
 
-`models/HumanGEM/HumanGEM_v201.xml`, `models/HumanGEM/routes.db` (the whole folder is described by its `manifest.json`).
+`models/HumanGEM/HumanGEM_v201_gpr1.xml`, `models/HumanGEM/routes.db` (the whole folder is described by its `manifest.json`).
 
-- sha256(`models/HumanGEM/HumanGEM_v201.xml`) = `6ce49b620391f0ad76be24fdbdfc884fa376ff534dd3813c95abbe9d8c66fa5e`
+- sha256(`models/HumanGEM/HumanGEM_v201_gpr1.xml`) = `73e8221e43b173df9b488c70b25e0721a29409e497fdaf487170a3debdfc09be`
   (12877 reactions, 2848 genes -- this exact hash is also recorded in
   `models/HumanGEM/routes.db`'s own `models` table, so the database's routes are
   independently verifiable as having been computed against this file and
   no other).
-- Filename intent: corresponds to Human-GEM's `v2.0.1` release. This
-  **cannot be verified against a clean tag**, though: Human-GEM ships no
-  SBML export in its own repo (this file was generated via a COBRApy
-  export at some earlier point, not committed here), and the sibling
-  `Human-GEM/` checkout this project otherwise uses sits 72 commits past
-  the `v2.0.0` tag -- past `v2.0.1` too, but including this project's own
-  task-list curation fixes on top (e.g. "Fix task 187 duplicate-OUT
-  structural parse bug", "Fix task 90 and 148 structural parse bugs in
-  CellFie task list"). The exact commit this XML was originally exported
-  from is not retrievable after the fact.
+- Origin: Human-GEM's `model/Human-GEM.xml` at the **`v2.0.1` tag** (verified: the earlier file of this project,
+  sha256 `6ce49b62...c66fa5e`, was byte-identical to it) with a **GPR-only change** to three reactions (MAR06914,
+  MAR13081, MAR06916: COX7B2 and ATP5MGL as OR alternatives), made on branch `gpr-curation-2.0.1` of
+  `bsc-life/Human-GEM` (commit `04886e2f`; reasons and GTEx evidence in that repo's `model/GPR_CHANGES.md`). Reactions,
+  metabolites, stoichiometry, bounds and genes are identical to v2.0.1, so the enumerated routes were not recomputed:
+  the stored database only had its `models.sha256` and `version` (now `2.0.1-gpr1`) updated, and the routes
+  fingerprints of both task lists are unchanged. The sibling `Human-GEM/` checkout used for task-list curation is
+  *not* the source of this model (its `main` is past v2.0.1 and `upstream/main` is v2.1.1, a different reaction set).
 - `models/HumanGEM/routes.db` is a schema-v2 task + route database
   (`mteapy.taskdb`): its `task_lists` table records, per list (e.g.
   `HumanGEM-Full`, `CellFie`), the exact task-list file path, its sha256,

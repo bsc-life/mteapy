@@ -31,7 +31,7 @@ The bundled Human-GEM route database (`routes.db`, 33 MB) is stored with
 git lfs install
 git clone https://github.com/bsc-life/mteapy/
 pip install -e "mteapy/[webapp]"     # drop [webapp] if you only need the CLI/library
-run-mtea models list                 # Human-GEM-2.0.1 should be listed without "[unusable]"
+run-mtea models list                 # Human-GEM-2.0.1-gpr1 should be listed without "[unusable]"
 ```
 
 If the model is listed as unusable with "is a Git LFS pointer", the clone was made without

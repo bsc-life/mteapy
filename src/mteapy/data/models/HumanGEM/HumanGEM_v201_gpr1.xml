@@ -434415,8 +434415,10 @@
               <fbc:geneProductRef fbc:geneProduct="G_ENSG00000161281"/>
               <fbc:geneProductRef fbc:geneProduct="G_ENSG00000112695"/>
             </fbc:or>
-            <fbc:geneProductRef fbc:geneProduct="G_ENSG00000131174"/>
-            <fbc:geneProductRef fbc:geneProduct="G_ENSG00000170516"/>
+            <fbc:or>
+              <fbc:geneProductRef fbc:geneProduct="G_ENSG00000131174"/>
+              <fbc:geneProductRef fbc:geneProduct="G_ENSG00000170516"/>
+            </fbc:or>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000127184"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000176340"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000189043"/>
@@ -434504,7 +434506,10 @@
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000156411"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000159199"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000165629"/>
-            <fbc:geneProductRef fbc:geneProduct="G_ENSG00000167283"/>
+            <fbc:or>
+              <fbc:geneProductRef fbc:geneProduct="G_ENSG00000167283"/>
+              <fbc:geneProductRef fbc:geneProduct="G_ENSG00000249222"/>
+            </fbc:or>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000167863"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000169020"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000173915"/>
@@ -434512,7 +434517,6 @@
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000228253"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000241468"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000241837"/>
-            <fbc:geneProductRef fbc:geneProduct="G_ENSG00000249222"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000180389"/>
           </fbc:and>
         </fbc:geneProductAssociation>
@@ -616318,8 +616322,10 @@
               <fbc:geneProductRef fbc:geneProduct="G_ENSG00000161281"/>
               <fbc:geneProductRef fbc:geneProduct="G_ENSG00000112695"/>
             </fbc:or>
-            <fbc:geneProductRef fbc:geneProduct="G_ENSG00000131174"/>
-            <fbc:geneProductRef fbc:geneProduct="G_ENSG00000170516"/>
+            <fbc:or>
+              <fbc:geneProductRef fbc:geneProduct="G_ENSG00000131174"/>
+              <fbc:geneProductRef fbc:geneProduct="G_ENSG00000170516"/>
+            </fbc:or>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000127184"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000176340"/>
             <fbc:geneProductRef fbc:geneProduct="G_ENSG00000189043"/>

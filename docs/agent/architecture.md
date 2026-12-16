@@ -68,7 +68,7 @@ src/mteapy/
     enumerate_routes.py `run-mtea tasks enumerate-routes` -- builds/extends
                         the task/route database (`tasks import`, `tasks enumerate-routes`).
   data/models/HumanGEM/  The bundled model folder: manifest.json,
-                      HumanGEM_v201.xml, routes.db (LFS), tasks/*.txt,
+                      HumanGEM_v201_gpr1.xml, routes.db (LFS), tasks/*.txt,
                       annotations/*.tsv.
   data/               Also HumanGEM.xml.gz (older, see version-mismatch note
                       below), task_structure_matrix.tsv, task_metadata.tsv,
@@ -124,7 +124,7 @@ The model XML is *not* embedded -- `models.sha256` pins the exact file
   `record_enumeration_result` *requires* the fluxes
   (`mteapy.enumeration.RouteResult.fluxes`) and refuses a partial dict.
 
-Currently two task lists against Human-GEM v2.0.1: `HumanGEM-Full` (257
+Currently two task lists against Human-GEM v2.0.1-gpr1: `HumanGEM-Full` (257
 tasks) and `CellFie` (193). Importing results produced elsewhere (e.g.
 MN5 greasy JSON, which carries supports only) goes through
 `cmds/import_routes.py`, which solves the fluxes on a route-restricted
@@ -135,7 +135,7 @@ submodel (`network.compute_route_fluxes_submodel`) first.
 The **classic** mapping-strategy CLI path loads `data/HumanGEM.xml.gz`
 (an older bundled model) and `data/task_structure_matrix.tsv`. The
 **context-aware** path loads whatever model the model folder's `routes.db` was
-actually built against (checked by sha256: `models/HumanGEM/HumanGEM_v201.xml`, newer). These are
+actually built against (checked by sha256: `models/HumanGEM/HumanGEM_v201_gpr1.xml`, newer). These are
 *not* the same model version. This is intentional and already documented
 in `enumerate_routes.py`'s own docstring -- don't "fix" it by silently
 swapping one file for the other; if it ever needs reconciling, that's a

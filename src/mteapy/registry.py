@@ -4,7 +4,7 @@ A model lives in its own folder:
 
     HumanGEM/
       manifest.json          what the model is and where its files are
-      HumanGEM_v201.xml      the model (SBML)
+      HumanGEM_v201_gpr1.xml the model (SBML)
       routes.db              schema-v2 task/route database (mteapy.taskdb)
       tasks/*.txt            the task-list files the database was imported from
       annotations/*.tsv      optional BiGG/EC annotation tables
@@ -47,7 +47,7 @@ from mteapy import taskdb
 MANIFEST_NAME = "manifest.json"
 MANIFEST_VERSION = 1
 BUNDLED_MODELS_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "data", "models")
-DEFAULT_MODEL_KEY = "Human-GEM-2.0.1"
+DEFAULT_MODEL_KEY = "Human-GEM-2.0.1-gpr1"
 SEARCH_PATHS_ENV = "MTEAPY_MODELS"
 
 _hash_cache: dict[tuple[str, int, int], str] = {}
@@ -55,7 +55,7 @@ _hash_cache: dict[tuple[str, int, int], str] = {}
 
 @dataclass(frozen=True)
 class ModelEntry:
-    key: str                              # URL/CLI-safe unique handle, e.g. "Human-GEM-2.0.1"
+    key: str                              # URL/CLI-safe unique handle, e.g. "Human-GEM-2.0.1-gpr1"
     name: str
     version: str | None
     sha256: str                           # the model file's expected hash

@@ -1,7 +1,6 @@
 # Current state
 
-Last updated: 2026-11-11, end of the session that added `mteapy.results`, the CLI `--bundle` option and the
-Compute/Results tabs in the webapp.
+Last updated: 2026-12-16 (previously 2026-11-11: `mteapy.results`, CLI `--bundle`, Compute/Results tabs).
 
 ## Branch status -- read this first
 
@@ -11,6 +10,10 @@ work; no decision has been made about merging (the user floated merging to a `de
 unilaterally; ask first. Don't commit unasked.
 
 ## Recently done
+
+- **Bundled model now `Human-GEM-2.0.1-gpr1`** (GPR fix for COX7B2/ATP5MGL, see `decisions.md`); routes.db sha/version
+  updated in place, routes unchanged. **UNCOMMITTED** in this working tree (after commit `1a68bc3`). Notebooks of
+  `metabolic-variability` still say `Human-GEM-2.0.1`.
 
 - Schema-v2 task/route DB, model-folder registry, method specs shared by CLI and GUI (see `architecture.md`).
 - Scoring semantics: no-GPR reactions are left out of aggregates, `missing_genes` (`exclude` default | `zero`) for every
