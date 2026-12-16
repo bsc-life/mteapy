@@ -254,7 +254,7 @@ def calculate_CellFie_scores(ral_df:pd.DataFrame, task_structure:pd.DataFrame):
 ###########################################
 
 def calculate_CellFie_scores_context_aware(gal_df:pd.DataFrame, tasks_routes:dict, model:Model,
-                                           missing_genes:str = "exclude"):
+                                           missing_genes:str = "exclude", n_cpus:int = 1):
     """
     Context-aware analogue of `calculate_CellFie_scores`: instead of a
     single fixed per-task reaction set, scores every enumerated alternate
@@ -290,7 +290,7 @@ def calculate_CellFie_scores_context_aware(gal_df:pd.DataFrame, tasks_routes:dic
         A pandas DataFrame containing the binary metabolic scores after applying a certain threshold of activity. Rows correspond to metabolic tasks and columns to samples.
     """
     metabolic_scores_df, _ = score_tasks_matrix(tasks_routes, model, gal_df, aggregation="mean", or_func="max",
-                                                  missing_genes=missing_genes)
+                                                  missing_genes=missing_genes, n_cpus=n_cpus)
     metabolic_scores_df.index.name = "task_id"
     binary_scores_df = (metabolic_scores_df >= 5 * np.log(2)).astype(int)
 
@@ -310,6 +310,7 @@ def compute_CellFie(
         mapping_strategy:str = "classic",
         tasks_routes:dict = None,
         missing_genes:str = "exclude",
+        n_cpus:int = 1,
     ):
     """
     Wrapper function to compute the CellFie framework.
@@ -389,7 +390,7 @@ def compute_CellFie(
     if mapping_strategy == "context-aware":
         if tasks_routes is None:
             raise ValueError("mapping_strategy='context-aware' requires tasks_routes.")
-        metabolic_scores_df, binary_scores_df = calculate_CellFie_scores_context_aware(gal_df, tasks_routes, model, missing_genes)
+        metabolic_scores_df, binary_scores_df = calculate_CellFie_scores_context_aware(gal_df, tasks_routes, model, missing_genes, n_cpus)
     elif mapping_strategy == "classic":
         task_structure = task_structure.astype(bool)
         # CellFie only uses reactions with valid GPR rules, internally they are considered as 0.0

@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -98,6 +99,37 @@ def test_matrix_wrapper_matches_the_report(toy_model, toy_inputs):
     report = score_tasks_report(routes, toy_model, expr)
     pd.testing.assert_frame_equal(scores, report["scores"])
     pd.testing.assert_frame_equal(complete, report["complete"])
+
+
+def _many_samples(expr, n=23):
+    rng = np.random.default_rng(3)
+    cols = {f"s{i}": expr.iloc[:, i % 2] * rng.uniform(0.1, 3, len(expr)) for i in range(n)}
+    return pd.DataFrame(cols)
+
+
+@pytest.mark.parametrize("n_cpus", [2, 4])
+def test_parallel_scoring_is_identical_to_serial(toy_model, toy_inputs, n_cpus):
+    routes, expr = toy_inputs
+    expr = _many_samples(expr)
+    serial = score_tasks_report(routes, toy_model, expr)
+    parallel = score_tasks_report(routes, toy_model, expr, n_cpus=n_cpus)
+    for key in serial:
+        pd.testing.assert_frame_equal(serial[key], parallel[key])
+    assert list(parallel["scores"].columns) == list(expr.columns)
+
+
+def test_parallel_scoring_reports_progress_and_can_cancel(toy_model, toy_inputs):
+    routes, expr = toy_inputs
+    expr = _many_samples(expr)
+    seen = []
+    score_tasks_report(routes, toy_model, expr, n_cpus=3, progress=lambda done, total: seen.append((done, total)))
+    assert seen and seen[-1] == (len(expr.columns), len(expr.columns))
+    assert [d for d, _ in seen] == sorted(d for d, _ in seen)
+
+    def stop(done, total):
+        raise RunCancelled()
+    with pytest.raises(RunCancelled):
+        score_tasks_report(routes, toy_model, expr, n_cpus=3, progress=stop)
 
 
 def test_progress_is_reported_per_sample_and_can_cancel(toy_model, toy_inputs):

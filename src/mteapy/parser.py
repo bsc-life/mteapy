@@ -48,6 +48,12 @@ def _add_mapping_strategy_args(parser):
                               "--mapping-strategy classic's bundled task_structure_matrix.tsv.")
 
 
+def _add_scoring_cpus_arg(parser):
+    parser.add_argument("--n_cpus", action="store", type=int, dest="n_cpus", default=1,
+                        help="Processes to spread the samples over when scoring with --mapping-strategy context-aware. "
+                             "The scores do not depend on it; it only makes large sample sets faster.")
+
+
 def _add_bundle_arg(parser):
     parser.add_argument("--bundle", action="store", type=str, dest="bundle", default=None, metavar="FILE",
                          help="Also write a self-contained results file (scores, parameters, the model and routes "
@@ -222,6 +228,7 @@ def mtea_parser():
 
     _add_mapping_strategy_args(CellFie_parser)
     _add_bundle_arg(CellFie_parser)
+    _add_scoring_cpus_arg(CellFie_parser)
 
     ###########################################
     # TAS parser
@@ -241,5 +248,6 @@ def mtea_parser():
 
     _add_mapping_strategy_args(TAS_parser)
     _add_bundle_arg(TAS_parser)
+    _add_scoring_cpus_arg(TAS_parser)
 
     return parser

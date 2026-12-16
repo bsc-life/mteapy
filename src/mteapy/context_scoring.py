@@ -49,6 +49,7 @@ distinction visible rather than collapsing both to a bare "0.0".
 from __future__ import annotations
 
 import math
+import multiprocessing
 import statistics
 from dataclasses import dataclass, field
 from enum import Enum
@@ -396,6 +397,28 @@ class RunCancelled(Exception):
     """Raised by a `progress` callback to stop `score_tasks_report` early."""
 
 
+# Inputs of `_score_sample_block`, set by `score_tasks_report` before any worker is forked.
+_SCORING_STATE: dict = {}
+
+
+def _score_sample_block(samples: list) -> dict:
+    """`{sample: {task_id: (score, complete, tied, winning route ids)}}` for `samples`, from `_SCORING_STATE`."""
+    st = _SCORING_STATE
+    out = {}
+    for sample in samples:
+        gene_dict = st["expr_df"][sample].to_dict()
+        reaction_cache: dict = {}
+        per_task = {}
+        for task_id, routes in st["tasks_routes"].items():
+            report = score_task(
+                routes, st["complex_cache"], gene_dict, aggregation=st["aggregation"], task_id=task_id,
+                or_func=st["or_func"], reaction_cache=reaction_cache, missing_genes=st["missing_genes"],
+            )
+            per_task[task_id] = (report.score, report.is_complete, report.is_tied, tuple(report.winning_route_ids))
+        out[sample] = per_task
+    return out
+
+
 def score_tasks_report(
     tasks_routes: dict[str, dict[int, frozenset[str]]],
     model: Model,
@@ -405,6 +428,7 @@ def score_tasks_report(
     progress=None,
     complex_cache: dict | None = None,
     missing_genes: str = "exclude",
+    n_cpus: int = 1,
 ) -> dict[str, pd.DataFrame]:
     """Score every task in `tasks_routes` against every sample (column) in `expr_df`.
 
@@ -445,6 +469,12 @@ def score_tasks_report(
         A prebuilt `build_complex_cache(model, ...)` covering every reaction
         in `tasks_routes`, to skip rebuilding it when scoring the same task
         list repeatedly.
+    n_cpus:
+        Processes to spread the samples over (default 1, serial). A sample's
+        scores depend only on its own column, so the result is identical for
+        any `n_cpus`; `progress` is then called as blocks of samples finish
+        (still with a running ``samples_done``), not per sample. Needs the
+        ``fork`` start method (Linux/macOS); elsewhere it runs serially.
     """
     if complex_cache is None:
         all_reactions = sorted(
@@ -462,20 +492,37 @@ def score_tasks_report(
     # would rebuild the same (reaction, sample) result redundantly for
     # every task that happens to share it.
     samples = list(expr_df.columns)
-    for done, sample in enumerate(samples, 1):
-        gene_dict = expr_df[sample].to_dict()
-        reaction_cache: dict = {}
-        for task_id, routes in tasks_routes.items():
-            report = score_task(
-                routes, complex_cache, gene_dict, aggregation=aggregation, task_id=task_id, or_func=or_func,
-                reaction_cache=reaction_cache, missing_genes=missing_genes,
-            )
-            cells["scores"][task_id][sample] = report.score
-            cells["complete"][task_id][sample] = report.is_complete
-            cells["tied"][task_id][sample] = report.is_tied
-            cells["winners"][task_id][sample] = tuple(report.winning_route_ids)
-        if progress is not None:
-            progress(done, len(samples))
+    _SCORING_STATE.update(tasks_routes=tasks_routes, complex_cache=complex_cache, expr_df=expr_df,
+                          aggregation=aggregation, or_func=or_func, missing_genes=missing_genes)
+    try:
+        def collect(block_result):
+            for sample, per_task in block_result.items():
+                for task_id, (score, complete, tied, winners) in per_task.items():
+                    cells["scores"][task_id][sample] = score
+                    cells["complete"][task_id][sample] = complete
+                    cells["tied"][task_id][sample] = tied
+                    cells["winners"][task_id][sample] = winners
+
+        parallel = n_cpus > 1 and len(samples) > 1 and "fork" in multiprocessing.get_all_start_methods()
+        done = 0
+        if not parallel:
+            for sample in samples:
+                collect(_score_sample_block([sample]))
+                done += 1
+                if progress is not None:
+                    progress(done, len(samples))
+        else:
+            # Forked workers inherit the state above (routes, complex cache, expression) without pickling it.
+            size = max(1, len(samples) // (n_cpus * 4))
+            blocks = [samples[i:i + size] for i in range(0, len(samples), size)]
+            with multiprocessing.get_context("fork").Pool(processes=min(n_cpus, len(blocks))) as pool:
+                for block, result in zip(blocks, pool.imap(_score_sample_block, blocks)):
+                    collect(result)
+                    done += len(block)
+                    if progress is not None:
+                        progress(done, len(samples))     # may raise RunCancelled: leaving the `with` stops the pool
+    finally:
+        _SCORING_STATE.clear()
 
     out = {}
     for key, rows in cells.items():
@@ -491,13 +538,14 @@ def score_tasks_matrix(
     aggregation: str = "min",
     or_func: str = "max",
     missing_genes: str = "exclude",
+    n_cpus: int = 1,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """`(scores, complete)` of `score_tasks_report` -- the two tasks x samples
     DataFrames a CellFie/TIDE score matrix has, so a caller working
     matrix-first still sees which scores rest on ambiguous or absent
     evidence rather than that information being silently dropped."""
     report = score_tasks_report(tasks_routes, model, expr_df, aggregation=aggregation, or_func=or_func,
-                                missing_genes=missing_genes)
+                                missing_genes=missing_genes, n_cpus=n_cpus)
     return report["scores"], report["complete"]
 
 
@@ -510,6 +558,7 @@ def compute_TAS(
         mapping_strategy: str = "classic",
         tasks_routes: dict | None = None,
         missing_genes: str = "exclude",
+        n_cpus: int = 1,
     ):
     """Task Activity Score (TAS): project expression straight through each
     task's GPR (AND = min, OR = `or_func`) and aggregate across its
@@ -562,6 +611,9 @@ def compute_TAS(
         `{task_id: {route_id: reaction_id_set}}`. Required when
         mapping_strategy="context-aware"; ignored otherwise.
 
+    n_cpus: int (default: 1)
+        Processes the samples are spread over (context-aware only; the result does not depend on it).
+
     missing_genes: str ["exclude" | "zero"]
         How a gene the data has no value for is read (default "exclude":
         unknown, as in the original CellFie; "zero": counts as 0).
@@ -594,7 +646,7 @@ def compute_TAS(
         raise ValueError(f"Unsupported mapping_strategy {mapping_strategy!r}. Please, use 'classic' or 'context-aware'.")
 
     scores_df, complete_df = score_tasks_matrix(tasks_routes, model, expr_data, aggregation=aggregation, or_func=or_func,
-                                                missing_genes=missing_genes)
+                                                missing_genes=missing_genes, n_cpus=n_cpus)
     scores_df.index.name = "task_id"
     complete_df.index.name = "task_id"
     return scores_df, complete_df

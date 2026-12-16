@@ -380,6 +380,7 @@ def main() -> None:
                 mapping_strategy=args.mapping_strategy,
                 tasks_routes=tasks_routes,
                 missing_genes=args.missing_genes,
+                n_cpus=args.n_cpus,
             )
 
             if args.bundle:
@@ -475,6 +476,7 @@ def main() -> None:
                 mapping_strategy=args.mapping_strategy,
                 tasks_routes=tasks_routes,
                 missing_genes=args.missing_genes,
+                n_cpus=args.n_cpus,
             )
 
             if args.bundle:
