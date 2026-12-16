@@ -11,7 +11,7 @@ in 1/68 GTEx v10 tissues; `ATP5MGL`: max 0.24 TPM) with the ubiquitous subunit i
 `ATP5MG`), so oxidative phosphorylation, which almost every task route contains, scored as off in nearly every tissue.
 They are now `(COX7B or COX7B2)` and `(ATP5MG or ATP5MGL)`. Done as a **model fix, not a scoring option**: the change
 lives in the fork (`bsc-life/Human-GEM`, branch `gpr-curation-2.0.1`, from the `v2.0.1` tag, with
-`model/GPR_CHANGES.md` giving the reasons and the GTEx evidence), and the bundled SBML is that branch's
+`model/MODEL_CHANGES.md`, which lists every change to the model by kind with the reasons, GTEx evidence and references), and the bundled SBML is that branch's
 `Human-GEM.xml` (the earlier file was byte-identical to the v2.0.1 tag's). Why not the fork's `main`: it is past
 v2.0.1 and `upstream/main` is v2.1.1 with a different reaction set (12748 vs 12877), which would invalidate the routes.
 

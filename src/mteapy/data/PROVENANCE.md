@@ -29,7 +29,7 @@ the newer generation doesn't try to reproduce the older one's numbers.
 - Origin: Human-GEM's `model/Human-GEM.xml` at the **`v2.0.1` tag** (verified: the earlier file of this project,
   sha256 `6ce49b62...c66fa5e`, was byte-identical to it) with a **GPR-only change** to three reactions (MAR06914,
   MAR13081, MAR06916: COX7B2 and ATP5MGL as OR alternatives), made on branch `gpr-curation-2.0.1` of
-  `bsc-life/Human-GEM` (commit `04886e2f`; reasons and GTEx evidence in that repo's `model/GPR_CHANGES.md`). Reactions,
+  `bsc-life/Human-GEM` (commit `04886e2f`; reasons, GTEx evidence and references in that repo's `model/MODEL_CHANGES.md`). Reactions,
   metabolites, stoichiometry, bounds and genes are identical to v2.0.1, so the enumerated routes were not recomputed:
   the stored database only had its `models.sha256` and `version` (now `2.0.1-gpr1`) updated, and the routes
   fingerprints of both task lists are unchanged. The sibling `Human-GEM/` checkout used for task-list curation is
