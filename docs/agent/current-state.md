@@ -12,8 +12,11 @@ unilaterally; ask first. Don't commit unasked.
 ## Recently done
 
 - **Bundled model now `Human-GEM-2.0.1-gpr1`** (GPR fix for COX7B2/ATP5MGL, see `decisions.md`); routes.db sha/version
-  updated in place, routes unchanged. **UNCOMMITTED** in this working tree (after commit `1a68bc3`). Notebooks of
-  `metabolic-variability` still say `Human-GEM-2.0.1`.
+  updated in place, routes unchanged (committed and pushed, `5a305ec`). The study repo `metabolic-variability` must
+  update its venv and regenerate its outputs (`Human-GEM-2.0.1` no longer exists as a key).
+- **`--n_cpus`** on `run-mtea analyze TAS|CellFie` (context-aware): samples spread over forked workers, identical
+  scores to serial (`da8ee4d`). Validation scoring of the 19,616 GTEx v10 samples on MN5 (job 50222124, results in
+  `/gpfs/scratch/bsc08/bsc008059/mteapy-validation/results/scores_np/`) was submitted 2026-12-16.
 
 - Schema-v2 task/route DB, model-folder registry, method specs shared by CLI and GUI (see `architecture.md`).
 - Scoring semantics: no-GPR reactions are left out of aggregates, `missing_genes` (`exclude` default | `zero`) for every
