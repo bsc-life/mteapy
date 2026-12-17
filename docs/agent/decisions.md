@@ -4,6 +4,40 @@ Newest first. Each entry is here because the reasoning isn't obvious
 from the diff alone -- if you're about to "simplify" or "fix" one of
 these, read the entry first.
 
+## Route evidence counts, route ranking, OR as a sum and the expression scale: all opt-in (2026-12-17)
+
+Asked by the `metabolic-variability` study (its `wishlist.md`, items 7, 8, 9) after finding `tas_complete` unusable as an
+activity call. Every default is unchanged; a regression run on 40 real GTEx samples gives byte-identical TSVs with the
+options off, and identical scores with threshold, `--complete_ties allow` and `--evidence_output` on.
+
+- **`--complete_ties` is a switch, not a redefinition.** The request said "redefine `is_complete`" and also "defaults and
+  scores must not change"; both cannot hold. `is_complete` stays strict; `is_complete_with_ties` (AMBIGUOUS counts as
+  supported) is what `--complete_ties allow` writes to `tas_complete.tsv`, and the `.npz` carries both. NO_DATA keeps
+  *not* counting against completeness, as in the strict definition (the request listed it as counting; use `n_nodata`
+  from the `.npz` to require none). Route ties keep the old rule: every tied route must be complete.
+- **Scale is applied to the data, not inside the scoring**, so AND/OR/aggregation/thresholds all live in the scaled
+  units. `or_func="sum"` is the one place that needs the scale: it takes complex scores back to linear, adds, and
+  puts the result back. Which complex wins (SUPPORTED vs AMBIGUOUS) is decided on the complexes' own scores, not on the
+  sum. CellFie with a log scale computes percentiles directly on the scaled values (as `log_transformed=True`), which
+  cannot be combined with it. A log scale refuses negative values. CellFie's OR stays max (its gene activity levels are
+  not expression, so "sum in linear units" has no clear meaning); TIDE (signed) has neither option.
+- **Only the exact scheme `maxmin` keeps all tied routes as winners.** Every other scheme, even `lexi:maxmin`, breaks
+  ties deterministically (most reactions at or above the threshold, then smallest route id) and reports the tie size in
+  `n_tied_routes`. `chosen_route` is the route counts are reported for under any scheme (for the default scheme with
+  tied routes, the same tie-break).
+- **Coverage** = reactions at or above the threshold over reactions with a gene association *and data* (NO_GPR left
+  out, NO_DATA neither for nor against; 0 when none is evaluable). Counts without a threshold treat every positive
+  score as above.
+- **`knee` is experimental and rarely applies.** Front = routes no other route beats on (score, coverage); axes
+  rescaled to 0..1 (score as log(1 + score)); knee = farthest above the line between the front's ends; fallback to
+  `maxmin` when the front has under 3 distinct points. With `min` aggregation any route whose reactions are all above
+  the threshold has coverage 1 and dominates every route with a lower score, so fronts are short: on 40 GTEx samples
+  with the CellFie list, threshold 1 TPM, it fell back in 100% of task-sample cells. (Ties between routes at the top
+  score, by contrast, are 68% of cells under the default ranking.)
+- Evidence arrays are int16 counts, int32 route ids, float32 coverage, uint8 flags: ~25 arrays x tasks x samples, so a
+  full GTEx v10 run on `HumanGEM-Full` is a few hundred MB in memory before compression. Designed so item 1 of the
+  wishlist (winning route and complex per sample) can add arrays without changing the format.
+
 ## Bundled model is Human-GEM 2.0.1 with three corrected GPRs, key `Human-GEM-2.0.1-gpr1` (2026-12-16)
 
 `MAR06914`, `MAR13081` (complex IV) and `MAR06916` (ATP synthase) AND-ed a tissue-restricted paralog (`COX7B2`: >1 TPM

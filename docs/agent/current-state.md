@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-16 (previously 2026-11-11: `mteapy.results`, CLI `--bundle`, Compute/Results tabs).
+Last updated: 2026-12-17 (previously 2026-12-16: model gpr1, `--n_cpus`, MN5 validation run).
 
 ## Branch status -- read this first
 
@@ -10,6 +10,14 @@ work; no decision has been made about merging (the user floated merging to a `de
 unilaterally; ask first. Don't commit unasked.
 
 ## Recently done
+
+- **Scoring options for the `metabolic-variability` study (uncommitted at the time of writing; see `decisions.md`,
+  2026-12-17):** `--expression_scale {linear,log2p1,log10p1}` (TAS and CellFie, also in the method registry and so the
+  webapp), `--or_func sum` (TAS), `--expression_threshold`, `--route_ranking {maxmin,coverage,lexi:...,knee}`,
+  `--complete_ties {strict,allow}` and `--evidence_output FILE.npz` (per task x sample counts), plus `mteapy_params.txt`
+  in each results folder. All defaults unchanged (byte-identical TSVs on 40 real samples). Still open from their
+  wishlist: items 1, 2, 3, 5, 6. The MN5 validation job 50222124 finished OK (19 min, 112 CPUs); its outputs are what
+  the study repo uses.
 
 - **Bundled model now `Human-GEM-2.0.1-gpr1`** (GPR fix for COX7B2/ATP5MGL, see `decisions.md`); routes.db sha/version
   updated in place, routes unchanged (committed and pushed, `5a305ec`). The study repo `metabolic-variability` must
@@ -40,7 +48,7 @@ unilaterally; ask first. Don't commit unasked.
 
 ## Test suite
 
-233 passing (`venv/bin/python -m pytest`).
+260 passing (`venv/bin/python -m pytest`).
 
 ## Pending -- do these next
 
