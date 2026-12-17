@@ -5,7 +5,7 @@ from cobra.core.gene import GPR
 from cobra.core import Model
 
 from mteapy.context_scoring import score_tasks_matrix
-from mteapy.utils import check_missing_genes, map_gpr_w_names
+from mteapy.utils import check_expression_scale, check_missing_genes, map_gpr_w_names, to_scale
 
 
 ###########################################
@@ -311,6 +311,7 @@ def compute_CellFie(
         tasks_routes:dict = None,
         missing_genes:str = "exclude",
         n_cpus:int = 1,
+        expression_scale:str = "linear",
     ):
     """
     Wrapper function to compute the CellFie framework.
@@ -368,6 +369,14 @@ def compute_CellFie(
         False assumes `expr_data` is raw (linear) expression, matching what
         the original CellFie algorithm assumes throughout.
 
+    expression_scale: str ["linear" | "log2p1" | "log10p1"]
+        Scale CellFie works on (default "linear": the original algorithm, unchanged).
+        `expr_data` stays linear; with a log scale it is transformed to log2(1 + x)
+        or log10(1 + x) first, and the percentile thresholds and the gene activity
+        levels 5*ln(1 + value/threshold) are then computed on those values (the
+        percentiles are taken directly on them, as for `log_transformed=True`, which
+        cannot be combined with a log scale). 0 stays 0.
+
     Returns
     -------
     metabolic_scores_df: pandas.DataFrame
@@ -376,6 +385,13 @@ def compute_CellFie(
     binary_scores_df: pandas.DataFrame
         A pandas DataFrame containing the binary metabolic scores after applying a certain threshold of activity. Rows correspond to metabolic tasks and columns to samples.
     """
+    check_expression_scale(expression_scale)
+    if expression_scale != "linear":
+        if log_transformed:
+            raise ValueError("expression_scale cannot be combined with log_transformed=True: "
+                             "the input is already on a log scale")
+        expr_data = to_scale(expr_data, expression_scale)
+        log_transformed = True       # thresholds are percentiles of the values as given, not of their log10
     gal_df = calculate_GAL(
         expr_data,
         thresh_type,

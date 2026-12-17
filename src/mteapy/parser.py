@@ -54,6 +54,37 @@ def _add_scoring_cpus_arg(parser):
                              "The scores do not depend on it; it only makes large sample sets faster.")
 
 
+def _add_route_evidence_args(parser):
+    parser.add_argument("--expression_threshold", action="store", type=float, dest="expression_threshold", default=None,
+                        metavar="X",
+                        help="Score at or above which a reaction counts as expressed, in the units of the scored table "
+                             "(see --expression_scale). Off by default. It changes no score: it feeds --route_ranking, "
+                             "the tie-break between tied routes and --evidence_output.")
+    parser.add_argument("--route_ranking", action="store", type=str, dest="route_ranking", default="maxmin",
+                        metavar="SCHEME",
+                        help="How a task's winning route is chosen: maxmin (default: the route with the best weakest "
+                             "link), coverage (highest fraction of its reactions at or above the threshold), "
+                             "lexi:A,B[,C] (lexicographic over maxmin, coverage, core, short = fewest reactions) or "
+                             "knee (EXPERIMENTAL: knee of the Pareto front of weakest link and coverage; it depends on "
+                             "each sample's own routes, so samples are less comparable; falls back to maxmin when the "
+                             "front has fewer than 3 points). All but maxmin can choose a route that is not the "
+                             "highest scoring, so the task score changes; coverage, lexi with coverage or core, and "
+                             "knee need --expression_threshold. Ties between routes are broken by the most reactions "
+                             "above the threshold, then the smallest route id.")
+    parser.add_argument("--complete_ties", action="store", type=str, dest="complete_ties", default="strict",
+                        choices=["strict", "allow"],
+                        help="strict (default): tas_complete is true only if every reaction of the winning route is "
+                             "uniquely supported. allow: a reaction whose alternative complexes tie (their score is "
+                             "well defined, only which complex earned it is not) also counts as supported.")
+    parser.add_argument("--evidence_output", action="store", type=str, dest="evidence_output", default=None,
+                        metavar="FILE.npz",
+                        help="Also write, from the same pass, per task x sample integer counts to one compressed .npz: "
+                             "n_gpr, n_above, n_below, n_zero, n_nodata for the winning route (win_*) and for the "
+                             "task's core (core_*), the chosen route, the highest coverage and its route, "
+                             "n_tied_routes, n_ambiguous and the strict / tie-allowing completeness. Context-aware "
+                             "mapping only.")
+
+
 def _add_bundle_arg(parser):
     parser.add_argument("--bundle", action="store", type=str, dest="bundle", default=None, metavar="FILE",
                          help="Also write a self-contained results file (scores, parameters, the model and routes "
@@ -245,6 +276,7 @@ def mtea_parser():
     TAS_parser.add_argument("--gene_col", action="store", type=str, dest="gene_col", default="geneID", help="Name of the column in the inputed file containing gene names/symbols. Genes must be stored as EnsemblIDs.")
 
     methods.add_arguments(TAS_parser, methods.TAS)
+    _add_route_evidence_args(TAS_parser)
 
     _add_mapping_strategy_args(TAS_parser)
     _add_bundle_arg(TAS_parser)

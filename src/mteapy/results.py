@@ -29,6 +29,7 @@ import pandas as pd
 
 from mteapy import taskdb
 from mteapy.cellfie import calculate_GAL
+from mteapy.utils import to_scale
 from mteapy.context_scoring import score_tasks_report
 from mteapy.tide import compute_TIDE
 
@@ -47,8 +48,11 @@ def scoring_conventions(method_id: str, params: dict) -> tuple[str, str]:
     raise ValueError(f"no scoring defined for method {method_id!r}")
 
 
-def signal_kind(method_id: str) -> str:
-    return {"CellFie": "gene_activity_levels", "TIDE": "log_fold_change"}.get(method_id, "expression")
+def signal_kind(method_id: str, params: dict | None = None) -> str:
+    kind = {"CellFie": "gene_activity_levels", "TIDE": "log_fold_change"}.get(method_id, "expression")
+    scale = (params or {}).get("expression_scale", "linear")
+    # A log-scaled signal is not a linear expression matrix: a loaded results file must not re-run it as one.
+    return kind if kind != "expression" or scale == "linear" else f"expression_{scale}"
 
 
 def scoring_signal(method_id: str, params: dict, data: pd.DataFrame):
@@ -59,16 +63,23 @@ def scoring_signal(method_id: str, params: dict, data: pd.DataFrame):
     computed once per run, never per sample); TIDE's `data` already is the
     (masked) log-fold-change column to score."""
     aggregation, or_func = scoring_conventions(method_id, params)
+    scale = params.get("expression_scale", "linear")
     if method_id == "CellFie":
+        log_transformed = params["log_transformed"]
+        if scale != "linear":
+            # as `compute_CellFie`: thresholds are percentiles of the scaled values as given
+            data, log_transformed = to_scale(data, scale), True
         gal = calculate_GAL(
             data, thresh_type=params["threshold_type"], local_thresh_type=params["local_threshold_type"],
             minmaxmean_thresh_type=params["minmaxmean_threshold_type"], upper_bound=params["upper_bound"],
             lower_bound=params["lower_bound"], global_thresh_type=params["global_threshold_type"],
-            global_value=params["global_value"], log_transformed=params["log_transformed"],
+            global_value=params["global_value"], log_transformed=log_transformed,
         )
         # A gene that is zero everywhere has threshold 0 -> 0/0; it simply has no activity.
         # (A gene the data has no value for stays missing, which is a different thing.)
         return gal.fillna(0.0).where(data.notna()), aggregation, or_func
+    if method_id == "TAS":
+        data = to_scale(data, scale)
     return data, aggregation, or_func
 
 
@@ -111,7 +122,9 @@ def score_run(model, routes, complex_cache, descriptions, method_id: str, params
             pvalues = dict(zip(found["task_id"], (float(p) for p in found["pvalue"])))
     else:
         frames = score_tasks_report(routes, model, signal, aggregation=aggregation, or_func=or_func,
-                                    progress=progress, complex_cache=complex_cache, missing_genes=missing_genes)
+                                    progress=progress, complex_cache=complex_cache, missing_genes=missing_genes,
+                                    expression_scale=params.get("expression_scale", "linear")
+                                    if method_id == "TAS" else "linear")
     tasks = []
     for task_id in frames["scores"].index:
         task = {
@@ -158,7 +171,7 @@ def build_bundle(*, model, model_info: dict, task_list: str, routes_fingerprint:
         "warnings": list(warnings),
         "samples": result["samples"],
         "tasks": result["tasks"],
-        "signal": {"kind": signal_kind(method_id), "genes": genes, "samples": result["samples"],
+        "signal": {"kind": signal_kind(method_id, params), "genes": genes, "samples": result["samples"],
                    "values": [[None if x != x else float(f"{x:.6g}") for x in row] for row in sub.to_numpy()]},
     }
     if source:

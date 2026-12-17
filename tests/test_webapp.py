@@ -73,7 +73,7 @@ def test_models_and_methods_are_listed(client):
     described = {m["id"]: m for m in client.get("/api/methods").json()["methods"]}
     assert list(described) == ["TAS", "CellFie", "TIDE"]
     assert described["TIDE"]["input_kind"] == "log_fold_change" and described["TAS"]["input_kind"] == "expression"
-    assert {p["name"] for p in described["TAS"]["params"]} == {"aggregation", "or_func", "missing_genes"}
+    assert {p["name"] for p in described["TAS"]["params"]} == {"aggregation", "or_func", "expression_scale", "missing_genes"}
     upper = next(p for p in described["CellFie"]["params"] if p["name"] == "global_value")
     assert upper["when"] == [["threshold_type", "global"]]
 
@@ -103,7 +103,7 @@ def test_parameters_change_the_result_and_are_recorded(client):
     ds = _upload(client, "geneID\ts1\ng1\t10\ng2\t2\ng3\t4\ng4\t1\ng_tr\t1\n")
     r_min = _wait(client, _run(client, ds).json()["run_id"])
     r_mean = _wait(client, _run(client, ds, params={"aggregation": "mean"}).json()["run_id"])
-    assert r_mean["config"]["params"] == {"aggregation": "mean", "or_func": "max", "missing_genes": "exclude"}
+    assert r_mean["config"]["params"] == {"aggregation": "mean", "or_func": "max", "expression_scale": "linear", "missing_genes": "exclude"}
     scores = lambda info: client.get(f"/api/runs/{info['run_id']}/results").json()["tasks"][0]["scores"]
     assert scores(r_min) == [4.0]
     assert scores(r_mean) == [6.0]

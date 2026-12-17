@@ -47,6 +47,14 @@ MISSING_GENES_PARAM = Param(
     choices=("exclude", "zero"))
 
 
+EXPRESSION_SCALE_PARAM = Param(
+    "expression_scale", "Expression scale", "choice", "linear",
+    "Scale the expression is scored in. The input stays linear (TPM); log2p1 / log10p1 score log2(1 + x) / "
+    "log10(1 + x) of it (0 stays 0). With AND = min and OR = max the winning complex and route do not change, "
+    "only the values and the units of any threshold; it matters for mean/median aggregation, sum ORs and "
+    "CellFie's thresholds.", choices=("linear", "log2p1", "log10p1"))
+
+
 TAS = Method(
     id="TAS",
     label="TAS - Task Activity Score",
@@ -63,8 +71,10 @@ TAS = Method(
               choices=("min", "median", "mean")),
         Param("or_func", "OR function", "choice", "max",
               "How OR relationships in gene-protein-reaction rules are resolved: max returns the maximum value "
-              "(non-negative expression), absmax the absolute maximum (signed signals such as log-fold-changes).",
-              choices=("max", "absmax")),
+              "(non-negative expression), absmax the absolute maximum (signed signals such as log-fold-changes), "
+              "sum adds the alternatives up (isoenzymes; always added in linear units).",
+              choices=("max", "absmax", "sum")),
+        EXPRESSION_SCALE_PARAM,
         MISSING_GENES_PARAM,
     ),
 )
@@ -105,7 +115,9 @@ CELLFIE = Method(
               when=(("threshold_type", "global"),)),
         Param("log_transformed", "Input is log-transformed", "bool", False,
               "Tick when the expression is already log-transformed: percentile thresholds are then taken directly "
-              "on the given values instead of in log10 space (the original algorithm assumes raw, linear TPM/FPKM)."),
+              "on the given values instead of in log10 space (the original algorithm assumes raw, linear TPM/FPKM). "
+              "Declares the input only; to score on a log scale use Expression scale."),
+        EXPRESSION_SCALE_PARAM,
         MISSING_GENES_PARAM,
     ),
 )

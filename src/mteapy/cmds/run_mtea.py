@@ -88,6 +88,37 @@ def _check_bundle_option(args):
         exit(1)
 
 
+def _write_run_params(out_dir, method_id, args, names):
+    """`mteapy_params.txt` in the results folder: the scoring options this run used, one `name value` per line.
+    Results depend on them (a route ranking or a log scale changes the numbers), so they are recorded, not implied."""
+    with open(os.path.join(out_dir, "mteapy_params.txt"), "w") as handle:
+        handle.write(f"method {method_id}\n")
+        for name in names:
+            handle.write(f"{name} {getattr(args, name, None)}\n")
+
+
+_TAS_PARAM_NAMES = ("aggregation", "or_func", "expression_scale", "expression_threshold", "route_ranking",
+                    "complete_ties", "missing_genes", "mapping_strategy", "n_cpus", "evidence_output")
+
+
+_CELLFIE_PARAM_NAMES = ("expression_scale", "thresh_type", "local_thresh_type", "minmaxmean_thresh_type", "upper_bound",
+                        "lower_bound", "global_thresh_type", "global_value", "log_transformed", "missing_genes",
+                        "mapping_strategy", "n_cpus")
+
+
+def _run_tas(args, expr_data_df, task_structure, model, tasks_routes):
+    """`compute_TAS` with the options of the command line."""
+    if args.evidence_output and args.mapping_strategy != "context-aware":
+        raise ValueError("--evidence_output needs --mapping-strategy context-aware (it counts the reactions of routes)")
+    return compute_TAS(
+        expr_data_df, task_structure, model,
+        aggregation=args.aggregation, or_func=args.or_func, mapping_strategy=args.mapping_strategy,
+        tasks_routes=tasks_routes, missing_genes=args.missing_genes, n_cpus=args.n_cpus,
+        expression_scale=args.expression_scale, expression_threshold=args.expression_threshold,
+        route_ranking=args.route_ranking, complete_ties=args.complete_ties, evidence_output=args.evidence_output,
+    )
+
+
 def _write_bundle(args, method_id, model, tasks_routes, complex_cache, context, data, pvalues=None):
     """Score the loaded task list once more the way the visualizer does and save the results file.
     (Cheap next to what produced the TSVs: one pass over the routes; TIDE's permutations are reused.)"""
@@ -364,6 +395,7 @@ def main() -> None:
                     print(f"\tLower bound           = {args.lower_bound}")
 
             print(f"\tMissing genes         = {args.missing_genes}")
+            print(f"\tExpression scale      = {args.expression_scale}")
             _check_gene_coverage(model, tasks_routes, set(expr_data_df.index), args.missing_genes, task_structure)
 
             # Main execution
@@ -381,10 +413,13 @@ def main() -> None:
                 tasks_routes=tasks_routes,
                 missing_genes=args.missing_genes,
                 n_cpus=args.n_cpus,
+                expression_scale=args.expression_scale,
             )
 
             if args.bundle:
                 _write_bundle(args, "CellFie", model, tasks_routes, complex_cache, context, expr_data_df)
+
+            _write_run_params(args.out_dir, "CellFie", args, _CELLFIE_PARAM_NAMES)
 
             # Adding metadata
             metabolic_scores_df = add_task_metadata(metabolic_scores_df, task_metadata)
@@ -463,22 +498,20 @@ def main() -> None:
             print(f"\tNº samples detected   = {len(expr_data_df.columns)}")
             print(f"\tAggregation           = {args.aggregation}")
             print(f"\tOR function           = {args.or_func}")
+            print(f"\tExpression scale      = {args.expression_scale}")
+            print(f"\tExpression threshold  = {args.expression_threshold}")
+            print(f"\tRoute ranking         = {args.route_ranking}")
+            print(f"\tComplete with ties    = {args.complete_ties}")
             print(f"\tMissing genes         = {args.missing_genes}")
             _check_gene_coverage(model, tasks_routes, set(expr_data_df.index), args.missing_genes, task_structure)
 
             # Main execution
-            scores_df, complete_df = compute_TAS(
-                expr_data_df,
-                task_structure,
-                model,
-                aggregation=args.aggregation,
-                or_func=args.or_func,
-                mapping_strategy=args.mapping_strategy,
-                tasks_routes=tasks_routes,
-                missing_genes=args.missing_genes,
-                n_cpus=args.n_cpus,
-            )
-
+            try:
+                scores_df, complete_df = _run_tas(args, expr_data_df, task_structure, model, tasks_routes)
+            except ValueError as error:
+                print(f"{bc.FAIL}ERROR: {error}{bc.ENDC}\n")
+                exit(1)
+            _write_run_params(args.out_dir, "TAS", args, _TAS_PARAM_NAMES)
             if args.bundle:
                 _write_bundle(args, "TAS", model, tasks_routes, complex_cache, context, expr_data_df)
 

@@ -589,6 +589,7 @@ async def api_network(model: str, task_list: str, task_id: str, run_id: str | No
         raise HTTPException(400, "run_id and sample must be given together, or both omitted")
 
     aggregation, or_func, missing_genes = "min", "max", "zero"    # topology view: no signal, nothing is "missing"
+    expression_scale = "linear"
     if run_id is not None:
         run = _get_run(run_id)
         if run.status != "done":
@@ -603,6 +604,8 @@ async def api_network(model: str, task_list: str, task_id: str, run_id: str | No
         gene_dict = df[sample].to_dict()
         aggregation, or_func = run.result["aggregation"], run.result["or_func"]
         missing_genes = cfg["params"]["missing_genes"]
+        # the stored signal is already on this scale; only a sum of alternatives needs to know it
+        expression_scale = cfg["params"].get("expression_scale", "linear") if cfg["method"] == "TAS" else "linear"
     else:
         gene_dict = {}
 
@@ -614,7 +617,7 @@ async def api_network(model: str, task_list: str, task_id: str, run_id: str | No
         raise HTTPException(404, f"No enumerated routes for task {task_id!r} (task list {task_list!r})")
     complex_cache = get_complex_cache(ctx, task_list, task_id, routes)
     report = score_task(routes, complex_cache, gene_dict, aggregation=aggregation, task_id=task_id, or_func=or_func,
-                        missing_genes=missing_genes)
+                        missing_genes=missing_genes, expression_scale=expression_scale)
     input_ids, output_ids = get_boundary_ids(ctx, task_list, task_id)
 
     shown_route_ids = report.winning_route_ids

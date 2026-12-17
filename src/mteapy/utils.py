@@ -151,6 +151,38 @@ def check_missing_genes(missing_genes: str) -> str:
     return missing_genes
 
 
+EXPRESSION_SCALES = ("linear", "log2p1", "log10p1")
+"""Scale expression is scored in. The input table is always linear (e.g. TPM);
+"log2p1" / "log10p1" score log2(1 + x) / log10(1 + x) of it. log(1 + x) keeps
+0 at 0, which TAS relies on (NO_EVIDENCE means every complex scores exactly 0)."""
+
+_LOG_BASE = {"log2p1": 2.0, "log10p1": 10.0}
+
+
+def check_expression_scale(scale: str) -> str:
+    if scale not in EXPRESSION_SCALES:
+        raise ValueError(f"Unsupported expression_scale {scale!r}; use one of {EXPRESSION_SCALES}")
+    return scale
+
+
+def to_scale(x, scale: str = "linear"):
+    """`x` (linear, non-negative; scalar, array or DataFrame) on `scale`. Linear returns `x` untouched."""
+    check_expression_scale(scale)
+    if scale == "linear":
+        return x
+    if np.any(np.asarray(x) < 0):
+        raise ValueError(f"expression_scale {scale!r} needs non-negative expression; the table has negative values")
+    return np.log1p(x) / np.log(_LOG_BASE[scale])
+
+
+def from_scale(y, scale: str = "linear"):
+    """Inverse of `to_scale`: a value on `scale` back to linear units."""
+    check_expression_scale(scale)
+    if scale == "linear":
+        return y
+    return np.expm1(y * np.log(_LOG_BASE[scale]))
+
+
 def known_value(gene_dict: dict, gene: str):
     """A gene's value, or None when the data has none for it (absent or NaN)."""
     value = gene_dict.get(gene)
