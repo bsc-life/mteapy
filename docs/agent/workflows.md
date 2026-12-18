@@ -180,3 +180,15 @@ seconds -- wait for `Ready: model_id=...` in its log before expecting
 `src/mteapy/data/models/*/routes.db` is LFS-tracked. On a fresh clone:
 `git lfs install` (once per machine) before cloning, or `git lfs pull`
 after an already-done clone that only got the pointer stub.
+
+## Branches and releases
+
+- `main`: released code only, tagged `vX.Y.Z`. `devel`: base of development. New work: `git switch devel && git switch -c
+  feature/<name>`; merge back into `devel` (`--no-ff`). Release: merge `devel` into `main`, tag, build.
+- **Publishing rule (standing, applies to every package of the user's):** merge the branches first, then upload to
+  **TestPyPI**, install from it in a fresh venv and run a smoke test, and only then ask for explicit authorization for
+  the real PyPI upload. Each upload (TestPyPI too) needs the user's go-ahead.
+- Build in a scratch copy (not in the repo, so no `dist/` or `build/` appears): `python -m build --outdir <dir> <copy>`,
+  then `twine check`. The wheel is ~14 MB; `routes.db` is Git LFS, so build from a clone with LFS resolved.
+- `cobra-netgraph` is a separate repo and a hard dependency (declared by name; PyPI rejects `git+ssh` URLs): release
+  it first. The visualizer (`webapp/`) is not part of the wheel.

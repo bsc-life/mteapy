@@ -1,13 +1,17 @@
 # Current state
 
-Last updated: 2026-12-17 (previously 2026-12-16: model gpr1, `--n_cpus`, MN5 validation run).
+Last updated: 2026-12-18 (previously 2026-12-17: scoring options; before that 2026-12-16: model gpr1, `--n_cpus`, MN5 validation run).
 
 ## Branch status -- read this first
 
-Active development is on **`feature/context-aware-scoring`**; everything is committed and pushed
-(`origin/feature/context-aware-scoring` at `8153a3c`, tree clean). `main` is still at `5e3c003` and has none of this
-work; no decision has been made about merging (the user floated merging to a `development` branch first). Don't merge
-unilaterally; ask first. Don't commit unasked.
+Branch model (decided 2026-12-18): **`main`** holds released code only (tagged `vX.Y.Z`); **`devel`** is the base of
+development, and every new feature branch (`feature/<name>`) is created from `devel` and merged back into it; `devel` is
+merged into `main` when a release is cut. See `workflows.md`, "Branches and releases".
+
+`feature/context-aware-scoring` (the context-aware scoring layer, the webapp, models, route evidence options,
+`--complete_ties` default flip) was merged into `main` on 2026-12-18 and `devel` was created from it. Version in
+`pyproject.toml`: 0.2.0 (not tagged or published yet; PyPI and Read the Docs have nothing of mteapy). Don't commit
+unasked; ask before pushing `main`/`devel` or tagging.
 
 ## Recently done
 
