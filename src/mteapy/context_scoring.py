@@ -676,7 +676,7 @@ _SCORING_STATE: dict = {}
 
 
 def _score_sample_block(samples: list) -> dict:
-    """`{sample: {task_id: (score, complete, tied, winning route ids[, evidence record])}}` for `samples`,
+    """`{sample: {task_id: (score, complete, tied, winning route ids, unambiguous[, evidence record])}}` for `samples`,
     from `_SCORING_STATE` (the record only when evidence counts were asked for)."""
     st = _SCORING_STATE
     out = {}
@@ -693,7 +693,7 @@ def _score_sample_block(samples: list) -> dict:
                 route_ranking=st["route_ranking"], core=core,
             )
             complete = report.is_complete_with_ties if st["complete_ties"] == "allow" else report.is_complete
-            row = (report.score, complete, report.is_tied, tuple(report.winning_route_ids))
+            row = (report.score, complete, report.is_tied, tuple(report.winning_route_ids), report.is_complete)
             if st["evidence"]:
                 row += (evidence_record(report, core, st["expression_threshold"]),)
             per_task[task_id] = row
@@ -714,12 +714,12 @@ def score_tasks_report(
     expression_scale: str = "linear",
     expression_threshold: float | None = None,
     route_ranking: str = "maxmin",
-    complete_ties: str = "strict",
+    complete_ties: str = "allow",
     evidence: bool = False,
 ) -> dict:
     """Score every task in `tasks_routes` against every sample (column) in `expr_df`.
 
-    Returns four tasks x samples DataFrames (task ids as the index, sample
+    Returns five tasks x samples DataFrames (task ids as the index, sample
     names as the columns):
 
     - ``scores``: each cell's activity score (`TaskActivityReport.score`)
@@ -729,6 +729,8 @@ def score_tasks_report(
     - ``tied``: bool, `TaskActivityReport.is_tied` -- more than one route
       shares the top score
     - ``winners``: the tuple of winning route ids (`winning_route_ids`)
+    - ``unambiguous``: bool, the strict definition (`TaskActivityReport.is_complete`) whatever
+      ``complete_ties`` is, so the tie information is never lost
 
     and, with ``evidence=True``, ``evidence``: ``{"tasks", "samples", "core_size", "arrays"}``
     where ``arrays`` maps each `EVIDENCE_FIELDS` name to a tasks x samples numpy array
@@ -778,9 +780,11 @@ def score_tasks_report(
         "maxmin" can choose a route whose score is not the highest. "coverage", "knee" and
         criteria that use the threshold need `expression_threshold`.
     complete_ties:
-        "strict" (default): a task is complete only if every reaction of its winning route is
-        SUPPORTED. "allow": reactions whose complexes tie (AMBIGUOUS) count as supported
-        (`TaskActivityReport.is_complete_with_ties`).
+        "allow" (default since 2026-12-17; before it was "strict"): reactions whose complexes tie
+        (AMBIGUOUS) count as supported in ``complete`` (`TaskActivityReport.is_complete_with_ties`);
+        NO_EVIDENCE still makes a task incomplete and NO_DATA does not count against it.
+        "strict": a task is complete only if every reaction of its winning route is SUPPORTED.
+        The strict flag is always returned as ``unambiguous``.
     evidence:
         Also return the per task x sample integer evidence counts (see above).
     """
@@ -801,7 +805,7 @@ def score_tasks_report(
             {r for routes in tasks_routes.values() for reactions in routes.values() for r in reactions})
         complex_cache = build_complex_cache(model, all_reactions)
 
-    cells: dict[str, dict[str, dict]] = {"scores": {}, "complete": {}, "tied": {}, "winners": {}}
+    cells: dict[str, dict[str, dict]] = {"scores": {}, "complete": {}, "tied": {}, "winners": {}, "unambiguous": {}}
     for key in cells:
         cells[key] = {task_id: {} for task_id in tasks_routes}
 
@@ -830,14 +834,15 @@ def score_tasks_report(
         def collect(block_result):
             for sample, per_task in block_result.items():
                 for task_id, row in per_task.items():
-                    score, complete, tied, winners = row[:4]
+                    score, complete, tied, winners, unambiguous = row[:5]
                     cells["scores"][task_id][sample] = score
                     cells["complete"][task_id][sample] = complete
                     cells["tied"][task_id][sample] = tied
                     cells["winners"][task_id][sample] = winners
+                    cells["unambiguous"][task_id][sample] = unambiguous
                     if evidence:
                         i, j = row_of[task_id], col_of[sample]
-                        for name, value in zip(EVIDENCE_FIELDS, row[4]):
+                        for name, value in zip(EVIDENCE_FIELDS, row[5]):
                             arrays[name][i, j] = value
 
         parallel = n_cpus > 1 and len(samples) > 1 and "fork" in multiprocessing.get_all_start_methods()
@@ -906,6 +911,8 @@ def score_tasks_matrix(
     route_ranking and complete_ties."""
     report = score_tasks_report(tasks_routes, model, expr_df, aggregation=aggregation, or_func=or_func,
                                 missing_genes=missing_genes, n_cpus=n_cpus, **scoring_options)
+    if scoring_options.pop("return_unambiguous", False):
+        return report["scores"], report["complete"], report["unambiguous"]
     return report["scores"], report["complete"]
 
 
@@ -922,8 +929,9 @@ def compute_TAS(
         expression_scale: str = "linear",
         expression_threshold: float | None = None,
         route_ranking: str = "maxmin",
-        complete_ties: str = "strict",
+        complete_ties: str = "allow",
         evidence_output: str | None = None,
+        return_unambiguous: bool = False,
     ):
     """Task Activity Score (TAS): project expression straight through each
     task's GPR (AND = min, OR = `or_func`) and aggregate across its
@@ -984,9 +992,13 @@ def compute_TAS(
         how the winning route is chosen (see `parse_route_ranking`). Anything but
         "maxmin" can choose a route that is not the highest scoring.
 
-    complete_ties: str ["strict" | "allow"]
-        "allow" counts a reaction whose complexes tie (AMBIGUOUS) as supported
-        in `complete_df` (see `RouteReport.is_complete_with_ties`).
+    complete_ties: str ["allow" (default since 2026-12-17) | "strict"]
+        "allow": a reaction whose complexes tie (AMBIGUOUS) counts as supported
+        in `complete_df` (see `RouteReport.is_complete_with_ties`); "strict" is the
+        behaviour before that date. NO_DATA does not count against completeness.
+
+    return_unambiguous: bool (default: False)
+        Also return `unambiguous_df`, the strict flag whatever `complete_ties` is.
 
     evidence_output: str, optional
         Path of a ``.npz`` file to write the per task x sample evidence counts to
@@ -1050,4 +1062,8 @@ def compute_TAS(
             "method": "TAS", "aggregation": aggregation, "or_func": or_func, "missing_genes": missing_genes,
             "expression_scale": expression_scale, "expression_threshold": expression_threshold,
             "route_ranking": route_ranking, "complete_ties": complete_ties, "mapping_strategy": mapping_strategy})
+    if return_unambiguous:
+        unambiguous_df = report["unambiguous"]
+        unambiguous_df.index.name = "task_id"
+        return scores_df, complete_df, unambiguous_df
     return scores_df, complete_df

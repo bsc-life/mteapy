@@ -14,7 +14,8 @@ unilaterally; ask first. Don't commit unasked.
 - **Scoring options for the `metabolic-variability` study (uncommitted at the time of writing; see `decisions.md`,
   2026-12-17):** `--expression_scale {linear,log2p1,log10p1}` (TAS and CellFie, also in the method registry and so the
   webapp), `--or_func sum` (TAS), `--expression_threshold`, `--route_ranking {maxmin,coverage,lexi:...,knee}`,
-  `--complete_ties {strict,allow}` and `--evidence_output FILE.npz` (per task x sample counts), plus `mteapy_params.txt`
+  `--complete_ties {allow,strict}` (default `allow` since 2026-12-17; strict flag always in `tas_unambiguous.tsv`) and
+  `--evidence_output FILE.npz` (per task x sample counts), plus `mteapy_params.txt`
   in each results folder. All defaults unchanged (byte-identical TSVs on 40 real samples). Still open from their
   wishlist: items 1, 2, 3, 5, 6. The MN5 validation job 50222124 finished OK (19 min, 112 CPUs); its outputs are what
   the study repo uses.

@@ -116,6 +116,7 @@ def _run_tas(args, expr_data_df, task_structure, model, tasks_routes):
         tasks_routes=tasks_routes, missing_genes=args.missing_genes, n_cpus=args.n_cpus,
         expression_scale=args.expression_scale, expression_threshold=args.expression_threshold,
         route_ranking=args.route_ranking, complete_ties=args.complete_ties, evidence_output=args.evidence_output,
+        return_unambiguous=True,
     )
 
 
@@ -507,7 +508,7 @@ def main() -> None:
 
             # Main execution
             try:
-                scores_df, complete_df = _run_tas(args, expr_data_df, task_structure, model, tasks_routes)
+                scores_df, complete_df, unambiguous_df = _run_tas(args, expr_data_df, task_structure, model, tasks_routes)
             except ValueError as error:
                 print(f"{bc.FAIL}ERROR: {error}{bc.ENDC}\n")
                 exit(1)
@@ -518,11 +519,13 @@ def main() -> None:
             # Adding metadata
             scores_df = add_task_metadata(scores_df, task_metadata)
             complete_df = add_task_metadata(complete_df, task_metadata)
+            unambiguous_df = add_task_metadata(unambiguous_df, task_metadata)
 
             # Saving results
             print(f"Saving results", end=" ")
             scores_df.to_csv(f"{args.out_dir}/tas_scores.tsv", sep="\t", index=False)
             complete_df.to_csv(f"{args.out_dir}/tas_complete.tsv", sep="\t", index=False)
+            unambiguous_df.to_csv(f"{args.out_dir}/tas_unambiguous.tsv", sep="\t", index=False)
             print("- OK.")
 
         else:

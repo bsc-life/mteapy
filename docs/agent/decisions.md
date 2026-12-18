@@ -8,11 +8,17 @@ these, read the entry first.
 
 Asked by the `metabolic-variability` study (its `wishlist.md`, items 7, 8, 9) after finding `tas_complete` unusable as an
 activity call. Every default is unchanged; a regression run on 40 real GTEx samples gives byte-identical TSVs with the
-options off, and identical scores with threshold, `--complete_ties allow` and `--evidence_output` on.
+options off (before the default flip above: `tas_complete.tsv` now differs), and identical scores with threshold,
+`--complete_ties` and `--evidence_output` on.
 
 - **`--complete_ties` is a switch, not a redefinition.** The request said "redefine `is_complete`" and also "defaults and
   scores must not change"; both cannot hold. `is_complete` stays strict; `is_complete_with_ties` (AMBIGUOUS counts as
-  supported) is what `--complete_ties allow` writes to `tas_complete.tsv`, and the `.npz` carries both. NO_DATA keeps
+  supported) is what `--complete_ties allow` writes to `tas_complete.tsv`, and the `.npz` carries both.
+  **Update, same day:** after reviewing 200 real samples (strict 71.7%, with ties 85.2%; dNTP tasks 13-17 from 0% to
+  98%) the study asked to flip the default, since the branch is unmerged and ties are structural. Now `allow` is the
+  default (CLI and library), `tas_complete.tsv` is the tie-allowing flag, and the strict flag is always written as
+  `tas_unambiguous.tsv` (`score_tasks_report` returns it as `unambiguous`; `compute_TAS(return_unambiguous=True)`).
+  Scores are unchanged; only `tas_complete.tsv` differs from before, and a new file appears. NO_DATA keeps
   *not* counting against completeness, as in the strict definition (the request listed it as counting; use `n_nodata`
   from the `.npz` to require none). Route ties keep the old rule: every tied route must be complete.
 - **Scale is applied to the data, not inside the scoring**, so AND/OR/aggregation/thresholds all live in the scaled

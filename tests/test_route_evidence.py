@@ -52,15 +52,19 @@ def test_complete_ties_option_changes_only_the_complete_matrix(toy_model):
     routes = {"t": {1: frozenset({"R1"})}}
     expr = pd.DataFrame({"s": {"g1": 3.0}})
     # R1 has the single gene g1: SUPPORTED either way
-    strict = score_tasks_report(routes, toy_model, expr)
-    allowed = score_tasks_report(routes, toy_model, expr, complete_ties="allow")
+    strict = score_tasks_report(routes, toy_model, expr, complete_ties="strict")
+    allowed = score_tasks_report(routes, toy_model, expr)
     pd.testing.assert_frame_equal(strict["scores"], allowed["scores"])
     toy_model.reactions.R1.gene_reaction_rule = "(g1 and gL) or (g2 and gL)"
     expr = pd.DataFrame({"s": {"g1": 3.0, "g2": 3.0, "gL": 1.0}})
-    strict = score_tasks_report(routes, toy_model, expr)
-    allowed = score_tasks_report(routes, toy_model, expr, complete_ties="allow")
+    strict = score_tasks_report(routes, toy_model, expr, complete_ties="strict")
+    allowed = score_tasks_report(routes, toy_model, expr)          # "allow" is the default
     assert not strict["complete"].loc["t", "s"] and allowed["complete"].loc["t", "s"]
     pd.testing.assert_frame_equal(strict["scores"], allowed["scores"])
+    # the strict flag does not depend on the option
+    pd.testing.assert_frame_equal(strict["unambiguous"], allowed["unambiguous"])
+    pd.testing.assert_frame_equal(strict["unambiguous"], strict["complete"])
+    assert not allowed["unambiguous"].loc["t", "s"]
     with pytest.raises(ValueError, match="complete_ties"):
         score_tasks_report(routes, toy_model, expr, complete_ties="maybe")
 
@@ -301,7 +305,7 @@ def test_cellfie_scale_changes_the_thresholds_and_is_incompatible_with_log_input
 def test_cli_has_the_new_options_with_unchanged_defaults():
     args = mtea_parser().parse_args(["analyze", "TAS", "x.tsv"])
     assert (args.expression_scale, args.expression_threshold, args.route_ranking, args.complete_ties,
-            args.evidence_output, args.or_func) == ("linear", None, "maxmin", "strict", None, "max")
+            args.evidence_output, args.or_func) == ("linear", None, "maxmin", "allow", None, "max")
     args = mtea_parser().parse_args(["analyze", "TAS", "x.tsv", "--or_func", "sum", "--expression_scale", "log2p1",
                                      "--expression_threshold", "1", "--route_ranking", "lexi:coverage,maxmin",
                                      "--complete_ties", "allow", "--evidence_output", "e.npz"])

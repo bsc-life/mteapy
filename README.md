@@ -95,9 +95,12 @@ scored on its own, so the results do not depend on `N`.
   fewer than 3 points, which is the usual case with `min` aggregation). Everything but `maxmin` can pick a route that
   is not the best scoring, so the task score is that route's. Ties are broken by the most reactions at or above the
   threshold, then the smallest route id. `coverage`, `knee` and `core` need `--expression_threshold`.
-- `--complete_ties {strict,allow}`: with `allow`, `tas_complete` counts a reaction whose alternative complexes tie as
-  supported (its score is well defined; only which complex earned it is not). Alternative complexes that share the
-  limiting subunit tie structurally.
+- `--complete_ties {allow,strict}` (default `allow`): **behaviour change of 2026-12-17** (before, the only definition was
+  `strict`). With `allow`, `tas_complete.tsv` counts a reaction whose alternative complexes tie as supported (its score
+  is well defined; only which complex earned it is not; alternative complexes that share the limiting subunit tie
+  structurally). A reaction with no evidence still makes the task incomplete, and a reaction with no data does not count
+  against it (use `n_nodata` from the `.npz` to require none). `tas_unambiguous.tsv`, written on every TAS run, always
+  has the strict flag, so the tie information never depends on this option. Scores do not change.
 - `--evidence_output FILE.npz`: from the same pass, per task x sample integer counts in one compressed file: for the
   chosen winning route (`win_*`) and for the task's core (`core_*`), `n_gpr`, `n_above`, `n_below`, `n_zero`,
   `n_nodata`; plus `chosen_route`, `cov_max` and `cov_route` (the best coverage over all routes), `n_tied_routes`,

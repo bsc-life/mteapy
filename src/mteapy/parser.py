@@ -71,11 +71,14 @@ def _add_route_evidence_args(parser):
                              "highest scoring, so the task score changes; coverage, lexi with coverage or core, and "
                              "knee need --expression_threshold. Ties between routes are broken by the most reactions "
                              "above the threshold, then the smallest route id.")
-    parser.add_argument("--complete_ties", action="store", type=str, dest="complete_ties", default="strict",
+    parser.add_argument("--complete_ties", action="store", type=str, dest="complete_ties", default="allow",
                         choices=["strict", "allow"],
-                        help="strict (default): tas_complete is true only if every reaction of the winning route is "
-                             "uniquely supported. allow: a reaction whose alternative complexes tie (their score is "
-                             "well defined, only which complex earned it is not) also counts as supported.")
+                        help="allow (default; BEHAVIOUR CHANGE of 2026-12-17, before it was strict): tas_complete "
+                             "counts a reaction whose alternative complexes tie (their score is well defined, only "
+                             "which complex earned it is not) as supported; a reaction with no evidence still makes "
+                             "the task incomplete and no-data reactions do not count against it. strict: tas_complete "
+                             "is true only if every reaction of the winning route is uniquely supported. "
+                             "tas_unambiguous.tsv always has the strict flag, whatever this is.")
     parser.add_argument("--evidence_output", action="store", type=str, dest="evidence_output", default=None,
                         metavar="FILE.npz",
                         help="Also write, from the same pass, per task x sample integer counts to one compressed .npz: "

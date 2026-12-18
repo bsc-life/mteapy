@@ -468,6 +468,8 @@ def test_cli_tas_bundle_loads_in_the_visualizer(client, tmp_path, monkeypatch, s
     assert info["config"]["method"] == "TAS" and loaded["samples"] == ["s1", "s2"]
     assert info["config"]["loaded"] and info["config"]["source"]["command"].startswith("run-mtea")
     tsv = pd.read_csv(tmp_path / "out" / "tas_scores.tsv", sep="\t").set_index("task_id")
+    assert (tmp_path / "out" / "tas_unambiguous.tsv").exists()      # always written next to tas_complete.tsv
+    assert "complete_ties allow" in (tmp_path / "out" / "mteapy_params.txt").read_text()
     for task in loaded["tasks"]:
         assert task["scores"] == pytest.approx([tsv.loc[int(task["task_id"]) if tsv.index.dtype != object
                                                           else task["task_id"], s] for s in loaded["samples"]])

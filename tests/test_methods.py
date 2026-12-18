@@ -81,10 +81,10 @@ def toy_inputs(toy_model):
     return routes, expr
 
 
-def test_report_has_four_aligned_frames(toy_model, toy_inputs):
+def test_report_has_five_aligned_frames(toy_model, toy_inputs):
     routes, expr = toy_inputs
     report = score_tasks_report(routes, toy_model, expr)
-    assert set(report) == {"scores", "complete", "tied", "winners"}
+    assert set(report) == {"scores", "complete", "tied", "winners", "unambiguous"}
     for frame in report.values():
         assert list(frame.index) == ["ac", "ad"] and list(frame.columns) == ["s1", "s2"]
     assert report["winners"].loc["ac", "s1"] == (2,)      # R1+R2 (min 10) beats R3 (1)
