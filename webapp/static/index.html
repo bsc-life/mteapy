@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mteapy task visualizer</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e;
+    --muted: #898781; --hairline: #e1e0d9; --border: rgba(11,11,11,0.10);
+    --met-node: #52514e;
+    --complex-node: #4a3aa7; --gene-node-bg: #e4ddf7;
+    --score-empty: #e1e0d9;
+    --accent: #2a78d6;
+    --evidence-none: #d03b3b; --evidence-none-bg: #fbdada;
+    --met-input: #0d9488; --met-input-bg: #d4f1ee;
+    --met-output: #d97706; --met-output-bg: #fbe8cc;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+  .wrap { max-width: 1900px; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 0.2rem; }
+  .sub { color: var(--ink-2); font-size: 0.85rem; margin-bottom: 1rem; }
+  .toolbar { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; padding: 0.7rem 1rem;
+             border: 1px solid var(--hairline); border-radius: 8px; margin-bottom: 1rem; background: var(--surface); }
+  .toolbar label { font-size: 0.8rem; color: var(--ink-2); display: flex; align-items: center; gap: 0.4rem; }
+  .toolbar select, .toolbar input[type=file] { font-size: 0.8rem; }
+  .toolbar button { cursor: pointer; background: var(--page); border: 1px solid var(--hairline); border-radius: 6px;
+                     padding: 0.35rem 0.8rem; color: var(--ink); font-size: 0.8rem; }
+  #status-msg { font-size: 0.8rem; color: var(--muted); }
+  .legend { display: flex; gap: 1.1rem; flex-wrap: wrap; align-items: center; font-size: 0.76rem; color: var(--ink-2);
+            padding: 0.5rem 1rem; border: 1px solid var(--hairline); border-radius: 8px; margin-bottom: 1rem; background: var(--surface); }
+  .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .grid { display: grid; grid-template-columns: 360px minmax(0, 1fr) 380px; gap: 1rem; align-items: start; }
+  .has-pvalue .grid { grid-template-columns: 430px minmax(0, 1fr) 380px; }   /* room for the p-value column */
+  .hide-tasks .grid { grid-template-columns: minmax(0, 1fr) 380px; }
+  .hide-detail .grid { grid-template-columns: 360px minmax(0, 1fr); }
+  .has-pvalue.hide-detail .grid { grid-template-columns: 430px minmax(0, 1fr); }
+  .hide-tasks.hide-detail .grid { grid-template-columns: minmax(0, 1fr); }
+  .hide-tasks #tasks-panel, .hide-detail #detail-panel, .hide-legend .legend, .hide-controls #controls-bar, .hide-analysis #analysis-bar, .hide-analysis #method-desc { display: none; }
+  .tabs { display: flex; gap: 0.3rem; margin: 0 0 0.8rem; border-bottom: 1px solid var(--hairline); }
+  .tabs button { cursor: pointer; background: none; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0;
+                 padding: 0.45rem 1.1rem; font-size: 0.85rem; color: var(--ink-2); margin-bottom: -1px; }
+  .tabs button.on { background: var(--surface); border-color: var(--hairline); color: var(--ink); font-weight: 600; }
+  .tab-results .only-compute, .tab-compute .only-results { display: none !important; }
+  .results-bar { border-color: var(--accent); align-items: flex-start; }
+  .results-bar button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .results-bar button:disabled { opacity: 0.5; cursor: default; }
+  #results-info { font-size: 0.8rem; color: var(--ink-2); flex: 1 1 24rem; min-width: 0; }
+  #results-info .line { margin: 0.1rem 0; }
+  #results-info .src { color: var(--muted); font-size: 0.74rem; word-break: break-all; }
+  #results-status { font-size: 0.8rem; color: var(--muted); flex-basis: 100%; }
+  #results-status.err { color: var(--evidence-none); }
+  .analysis { border-color: var(--accent); }
+  #method-params { display: inline-flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+  .analysis .param { display: inline-flex; gap: 0.3rem; align-items: center; }
+  .analysis input[type=number] { width: 5.5rem; font-size: 0.8rem; }
+  .analysis button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .analysis button:disabled { opacity: 0.5; cursor: default; }
+  #run-progress { width: 9rem; height: 0.7rem; }
+  #method-desc { color: var(--ink-2); font-size: 0.78rem; margin: -0.6rem 0.2rem 1rem; max-width: 70rem; }
+  #run-status.err { color: var(--evidence-none); }
+  .view-toggles { display: inline-flex; gap: 0.35rem; align-items: center; margin-left: auto; font-size: 0.8rem; color: var(--ink-2); }
+  .view-toggles button { cursor: pointer; background: var(--page); border: 1px solid var(--hairline); border-radius: 6px;
+                          padding: 0.25rem 0.6rem; color: var(--ink-2); font-size: 0.78rem; }
+  .view-toggles button.on { background: var(--gene-node-bg); color: var(--complex-node); border-color: transparent; font-weight: 600; }
+  .run-warnings { margin: -0.4rem 0 0.8rem; font-size: 0.8rem; }
+  .run-warnings div { border-radius: 8px; padding: 0.45rem 0.8rem; margin-bottom: 0.35rem; }
+  .run-warnings .warn { background: #fbe9c9; border: 1px solid #e3b25d; color: #5a3b00; }
+  .run-warnings .alert { background: #fbd9d9; border: 2px solid #c0392b; color: #5c0f0f; font-size: 1rem; padding: 0.8rem 1rem; }
+  .run-warnings .alert strong { display: block; font-size: 1.15rem; margin-bottom: 0.2rem; }
+  .run-warnings .err { background: #fde0e0; border: 1px solid #e08f8f; color: #6b1212; }
+  #legend-down { display: none; }
+  .legend-signed #legend-down { display: inline-flex; }
+  .restore { display: none; }
+  .hide-tasks .restore[data-view=tasks], .hide-detail .restore[data-view=detail] { display: inline-block; }
+  .panel-hide { cursor: pointer; background: none !important; border: none !important; color: var(--muted) !important;
+                 font-size: 0.9rem !important; padding: 0 0.2rem !important; margin-left: auto; }
+  .titlebar { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .panel { background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; }
+  .panel-title { font-size: 0.8rem; font-weight: 600; padding: 0.6rem 1rem; border-bottom: 1px solid var(--hairline);
+                 color: var(--ink-2); display: flex; align-items: center; gap: 0.6rem; }
+  .panel-title button { cursor: pointer; background: var(--page); border: 1px solid var(--hairline); border-radius: 6px;
+                          padding: 0.3rem 0.7rem; color: var(--ink); font-size: 0.78rem; white-space: nowrap; }
+  #panel-title-text { flex: 1; text-align: center; }
+  details.menu { position: relative; }
+  details.menu > summary { cursor: pointer; list-style: none; background: var(--page); border: 1px solid var(--hairline);
+                           border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-weight: 400; color: var(--ink); }
+  details.menu > summary::-webkit-details-marker { display: none; }
+  details.menu[aria-disabled=true] > summary { opacity: 0.5; pointer-events: none; }
+  details.menu .menu-items { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; background: var(--surface);
+                             border: 1px solid var(--hairline); border-radius: 6px; padding: 0.25rem; min-width: 12rem;
+                             box-shadow: 0 4px 14px rgba(0,0,0,0.15); display: flex; flex-direction: column; }
+  details.menu .menu-items button { text-align: left; border: 0; background: transparent; padding: 0.4rem 0.6rem; }
+  details.menu .menu-items button:hover { background: var(--page); }
+  .detail-actions { display: flex; gap: 0.5rem; margin: 0.6rem 0; }
+  .detail-actions button { cursor: pointer; background: var(--page); border: 1px solid var(--hairline); border-radius: 6px;
+                           padding: 0.25rem 0.6rem; color: var(--ink); font-size: 0.75rem; }
+  #task-table-wrap { max-height: 860px; overflow-y: auto; }
+  table.tasks { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  table.tasks th { position: sticky; top: 0; background: var(--surface); text-align: left; padding: 0.5rem 0.6rem;
+                   border-bottom: 1px solid var(--hairline); cursor: pointer; color: var(--ink-2); }
+  table.tasks td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--hairline); }
+  table.tasks tr.task-row { cursor: pointer; }
+  table.tasks tr.task-row:hover { background: var(--page); }
+  table.tasks tr.selected { background: var(--gene-node-bg); }
+  #task-search { width: 100%; padding: 0.4rem 0.6rem; font-size: 0.8rem; border: 1px solid var(--hairline);
+                 border-radius: 6px; margin-bottom: 0.6rem; background: var(--page); color: var(--ink); }
+  .score-pill { display: inline-block; padding: 0.1rem 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; }
+  #detail-panel-inner { padding: 1rem; font-size: 0.85rem; max-height: 860px; overflow-y: auto; }
+  .placeholder { color: var(--muted); font-size: 0.85rem; }
+  code { font-size: 0.85em; word-break: break-all; }
+  #bipartite-wrap { overflow-x: auto; margin-top: 0.6rem; }
+  .field-label { font-weight: 600; font-size: 0.78rem; margin: 0.7rem 0 0.2rem; }
+  .ec-badge { display: inline-block; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 5px;
+              background: var(--gene-node-bg); color: var(--complex-node); font-weight: 600; margin-left: 0.4rem; }
+  .evidence-badge { display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 600; }
+  #task-desc { color: var(--ink-2); font-size: 0.8rem; padding: 0 1rem 0.6rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="titlebar">
+    <h1>mteapy task visualizer</h1>
+    <div class="view-toggles" role="group" aria-label="Show or hide panels">
+      View:
+      <button data-view="controls" title="Toggle the data controls bar (c)">Data</button>
+      <button data-view="analysis" title="Toggle the analysis bar (a)">Analysis</button>
+      <button data-view="legend" title="Toggle the legend (l)">Legend</button>
+      <button data-view="tasks" title="Toggle the task panel (t)">Tasks</button>
+      <button data-view="detail" title="Toggle the detail panel (d)">Detail</button>
+    </div>
+  </div>
+  <div class="sub">Context-aware metabolic task scoring &mdash; pick a model and task list, upload gene expression, score every task, inspect the winning route.</div>
+
+  <div class="tabs" role="tablist" aria-label="Compute a run here, or look at results computed elsewhere">
+    <button role="tab" data-tab="compute" id="tab-compute" title="Upload data and score the tasks in this page">Compute</button>
+    <button role="tab" data-tab="results" id="tab-results" title="Open results (also from the command line) and save or export them">Results</button>
+  </div>
+
+  <div class="toolbar" id="controls-bar">
+    <label>Model: <select id="model-select" disabled><option>loading...</option></select></label>
+    <label>Task list: <select id="tasklist-select" disabled><option>&mdash;</option></select></label>
+    <label class="only-compute">Upload data (CSV/TSV: gene id first, then expression samples or a differential-expression table's columns): <input id="file-input" type="file" accept=".csv,.tsv,.txt,.gct"></label>
+    <label class="only-compute">Example dataset: <button id="load-gtex-btn">Load bundled GTEx tissues</button></label>
+    <label>Sample: <select id="sample-select" disabled><option>upload data first</option></select></label>
+    <span id="status-msg"></span>
+  </div>
+
+  <div class="toolbar analysis only-compute" id="analysis-bar">
+    <label>Method: <select id="method-select" disabled><option>loading...</option></select></label>
+    <span id="method-params"></span>
+    <button id="run-btn" class="primary" disabled title="Score every task of the selected list against every sample">Run</button>
+    <button id="cancel-btn" hidden>Cancel</button>
+    <progress id="run-progress" hidden max="1" value="0"></progress>
+    <span id="run-status"></span>
+  </div>
+  <div class="toolbar results-bar only-results" id="results-bar">
+    <button id="load-btn" class="primary" title="Open a results file written by this page or by the command line (run-mtea analyze ... --bundle); it is only accepted against the model and routes it was computed on">Load results file&hellip;</button>
+    <input id="load-input" type="file" accept=".json,.gz,application/json,application/gzip" hidden>
+    <button id="save-btn" disabled title="Download this run as a self-contained file (scores, parameters, model id and the signal it used)">Save results</button>
+    <button id="tsv-btn" disabled title="Download the task x sample score matrix as TSV">Export TSV</button>
+    <div id="results-info"><span class="placeholder">No results yet. Load a file written by the command line (<code>run-mtea analyze ... --bundle</code>) or saved from this page, or run an analysis in the Compute tab.</span></div>
+    <span id="results-status"></span>
+  </div>
+  <div id="run-warnings" class="run-warnings" hidden></div>
+  <div id="method-desc" class="only-compute"></div>
+
+  <div class="legend">
+    <span>expressed (supported/ambiguous):</span>
+    <svg width="110" height="13"><defs><linearGradient id="scale-grad" x1="0" x2="1">
+      <stop offset="0%" stop-color="var(--score-empty)"/><stop offset="100%" stop-color="var(--accent)"/>
+    </linearGradient></defs><rect width="110" height="13" rx="4" fill="url(#scale-grad)"/></svg>
+    <span style="color:var(--muted)">low&rarr;high</span>
+    <span id="legend-down"><span class="swatch" style="background:#8e44ad"></span> down-regulated (negative score; same scale)</span>
+    <span><span class="swatch" style="background:var(--evidence-none)"></span> has GPR, no evidence</span>
+    <span><span class="swatch" style="background:var(--score-empty);border:1px solid var(--hairline);"></span> no GPR, or no data for its genes</span>
+    <span><span class="swatch" style="background:var(--surface);border:1.6px solid var(--met-node);border-radius:50%;"></span> internal met.</span>
+    <span><span class="swatch" style="background:var(--met-input);border-radius:50%;"></span> task input</span>
+    <span><span class="swatch" style="background:var(--met-output);border-radius:50%;"></span> task output</span>
+  </div>
+
+  <div class="grid">
+    <div class="panel" id="tasks-panel">
+      <div class="panel-title"><span style="flex:1;">Tasks</span><button class="panel-hide" data-view="tasks" title="Hide this panel -- bring it back with the Tasks button here or in View (t)">&lsaquo; Hide</button></div>
+      <div style="padding:0.7rem;">
+        <input id="task-search" type="text" placeholder="Filter by id or description...">
+        <div id="task-table-wrap">
+          <table class="tasks">
+            <thead><tr>
+              <th data-sort="task_id">ID</th><th data-sort="description">Description</th>
+              <th data-sort="n_routes">Routes</th><th data-sort="score">Score</th><th data-sort="pvalue" id="pvalue-th" hidden>p-value</th>
+            </tr></thead>
+            <tbody id="task-tbody"><tr><td colspan="5" class="placeholder">Loading tasks...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <button class="restore" data-view="tasks" title="Show the task panel again (t)">&rsaquo; Tasks</button>
+        <button id="prev-btn">&larr; prev</button>
+        <span id="panel-title-text">Select a task to render its network</span>
+        <button id="orient-btn">&harr; Horizontal</button>
+        <details class="menu" id="export-menu" aria-disabled="true">
+          <summary title="Export the network shown, or the evidence behind it">Export &#9662;</summary>
+          <div class="menu-items">
+            <button data-export="svg" title="Vector figure of the whole route, as displayed">Network as SVG</button>
+            <button data-export="png" title="Raster image of the whole route (3x)">Network as PNG</button>
+            <button data-export="json" title="Nodes and edges with scores, fluxes and complexes">Network data (JSON)</button>
+            <button data-export="evidence" title="Every reaction of this route: evidence, complexes and gene values, one row per gene">Evidence of all reactions (TSV)</button>
+          </div>
+        </details>
+        <button id="next-btn">next &rarr;</button>
+        <button class="restore" data-view="detail" title="Show the detail panel again (d)">&lsaquo; Detail</button>
+      </div>
+      <div id="task-desc"></div>
+      <div id="panel-host"></div>
+    </div>
+
+    <div class="panel" id="detail-panel">
+      <div class="panel-title"><span id="detail-title" style="flex:1;">Detail</span><button class="panel-hide" data-view="detail" title="Hide this panel -- bring it back with the Detail button here or in View (d)">Hide &rsaquo;</button></div>
+      <div id="detail-panel-inner">
+        <div class="placeholder">Click any node &mdash; a reaction (square) or a metabolite (circle) &mdash; to see its full information here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dagrejs/dagre@1.1.4/dist/dagre.min.js"></script>
+<script src="/static/netgraph-viz.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
