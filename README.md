@@ -39,7 +39,7 @@ If the model is listed as unusable with "is a Git LFS pointer", the clone was ma
 
 The `cobra-netgraph` dependency is declared by name (`cobra-netgraph>=0.1.0`). Until it is released on PyPI,
 install it first from its repository over SSH (`pip install -r requirements.txt` does it). The local visualizer is started with
-`cd webapp && python -m uvicorn server:app` (see `webapp/README.md`).
+`mtea-web` (after `pip install "mteapy[webapp]"`; see `src/mteapy/webapp/README.md`).
 
 ## **Overview**
 
@@ -66,7 +66,7 @@ For more details on the input parameters, run the `-h` or `--help` after any of 
 **Compute on the command line, explore in the web visualizer.** With `--mapping-strategy context-aware`, TAS, CellFie
 and TIDE accept `--bundle results.json` (or `results.json.gz`, gzip-compressed): a self-contained results file with the
 scores, the method and its parameters, the model and routes they were scored on, and the scoring signal. Open it with
-**Load results** in the web visualizer (`webapp/README.md`) to browse the tasks and their route networks without
+**Load results** in the web visualizer (`mtea-web`, see `src/mteapy/webapp/README.md`) to browse the tasks and their route networks without
 recomputing; it is only accepted against the same model file and routes. The usual TSV outputs are still written.
 
 ```sh

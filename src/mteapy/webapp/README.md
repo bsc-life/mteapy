@@ -13,8 +13,8 @@ column and one or more sample columns.
 ## Run it
 
 ```
-cd webapp
-../venv/bin/python -m uvicorn server:app --port 8765
+pip install "mteapy[webapp]"
+mtea-web --port 8765
 ```
 
 Then open http://127.0.0.1:8765/.

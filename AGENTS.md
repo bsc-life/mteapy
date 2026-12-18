@@ -3,7 +3,7 @@
 Python library + CLI for Metabolic Task Enrichment Analysis: CellFie, TIDE,
 TIDE-essential, and TAS (Task Activity Score), plus a context-aware
 alternate-route/complex-level scoring layer and a local FastAPI visualizer
-(`webapp/`). This repo is the **tool** -- a general-purpose scoring
+(`src/mteapy/webapp/`, command `mtea-web`). This repo is the **tool** -- a general-purpose scoring
 engine, independent of any specific analysis project that uses it. If
 you're here to run or interpret a scientific analysis built on top of
 mteapy rather than to change how scoring itself works, that work belongs

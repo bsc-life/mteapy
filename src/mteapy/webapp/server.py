@@ -17,7 +17,7 @@ The network view still needs COBRApy and the genome-scale model (gene and
 metabolite annotations), which is why this is a local Python app and not
 something that runs in a browser. Run with:
 
-    uvicorn server:app --port 8765   (from this directory)
+    mtea-web --port 8765   (or: uvicorn mteapy.webapp.server:app)
 
 then open http://127.0.0.1:8765/. ``MTEAPY_MODELS`` (an os.pathsep-separated
 list of model folders / directories of them) overrides where models are
@@ -46,12 +46,19 @@ from mteapy import inputcheck, methods, registry, results, taskdb
 from mteapy.context_scoring import build_complex_cache, score_task
 from mteapy.network import build_route_graph, load_bigg_ids, resolve_boundary_ids
 from mteapy.task_model import build_metabolite_lookup
-from runs import RunManager, check_cancelled
+from mteapy.webapp.runs import RunManager, check_cancelled
 
-# The GTEx example dataset is a sibling checkout of the whole workspace,
-# not bundled into mteapy.
-WORKSPACE = Path(__file__).resolve().parent.parent.parent
-GTEX_PATH = WORKSPACE / "metabolic-variability" / "data" / "raw" / "gtex" / "GTEx_v10_gene_median_tpm.gct.gz"
+# The GTEx example dataset is not bundled into mteapy: point MTEAPY_GTEX at a GTEx median-TPM .gct(.gz) file to
+# offer it as the one-click example. In a development checkout the sibling metabolic-variability project is used.
+def _gtex_path() -> Path:
+    if os.environ.get("MTEAPY_GTEX"):
+        return Path(os.environ["MTEAPY_GTEX"])
+    here = Path(__file__).resolve()
+    workspace = here.parents[4] if len(here.parents) > 4 else here.parent
+    return workspace / "metabolic-variability" / "data" / "raw" / "gtex" / "GTEx_v10_gene_median_tpm.gct.gz"
+
+
+GTEX_PATH = _gtex_path()
 
 app = FastAPI(title="mteapy task visualizer")
 
