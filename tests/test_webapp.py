@@ -18,7 +18,6 @@ from mteapy import taskdb  # noqa: E402
 from mteapy.enumeration import enumerate_alternate_routes  # noqa: E402
 from test_registry import _make_model_folder  # noqa: E402
 
-WEBAPP = Path(__file__).resolve().parent.parent / "webapp"
 EXPRESSION = "geneID\ts1\ts2\ng1\t10\t1\ng2\t10\t1\ng3\t1\t8\ng4\t5\t0\ng_tr\t7\t7\n"
 
 
@@ -35,10 +34,9 @@ def client(toy_model, tmp_path, monkeypatch):
                                      elapsed_seconds=0.0)
     conn.close()
     monkeypatch.setenv("MTEAPY_MODELS", str(tmp_path))
-    monkeypatch.syspath_prepend(str(WEBAPP))
-    for name in ("server", "runs"):
+    for name in ("mteapy.webapp.server", "mteapy.webapp.runs"):
         sys.modules.pop(name, None)
-    server = importlib.import_module("server")
+    server = importlib.import_module("mteapy.webapp.server")
     with TestClient(server.app) as c:
         c.server = server
         yield c
@@ -152,7 +150,7 @@ def test_a_run_can_be_cancelled(client):
     started = __import__("threading").Event()
 
     def slow(run):
-        from runs import check_cancelled
+        from mteapy.webapp.runs import check_cancelled
         started.set()
         for _ in range(200):
             check_cancelled(run)

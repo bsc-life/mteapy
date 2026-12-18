@@ -17,5 +17,14 @@ pip install -e .
 `mteapy` depends on [`cobra-netgraph`](https://github.com/migp11/cobra-netgraph). Until it is released on PyPI, install it
 first from its repository (`pip install -r requirements.txt` does it, and needs SSH access).
 
-The local visualizer lives in the repository (`webapp/`) and is not part of the wheel. Its extra dependencies are
-installed with `pip install -e ".[webapp]"`; start it with `cd webapp && python -m uvicorn server:app`.
+## Local visualizer
+
+The visualizer is part of the package (`mteapy.webapp`); its extra dependencies come with the `webapp` extra:
+
+```sh
+pip install "mteapy[webapp]"
+mtea-web                 # http://127.0.0.1:8765/ ; --port N, --host H
+```
+
+Models are looked for in `~/.mteapy/models` and the bundled ones (`MTEAPY_MODELS` adds more). `MTEAPY_GTEX` can point to
+a GTEx median-TPM file to offer it as the one-click example.

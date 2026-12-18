@@ -10,6 +10,8 @@
   complexes as supported. The strict flag is always written as `tas_unambiguous.tsv`. Scores are unchanged.
 - Bundled model `Human-GEM-2.0.1-gpr1` (GPR fix for COX7B2 and ATP5MGL).
 - Python 3.10 or newer is required; `cobra-netgraph` is declared by name.
+- The local visualizer is now part of the package (`mteapy.webapp`) and starts with `mtea-web`; its dependencies are the
+  `webapp` extra (`pip install "mteapy[webapp]"`). `MTEAPY_GTEX` sets the optional GTEx example file.
 
 ## 0.1.2
 
