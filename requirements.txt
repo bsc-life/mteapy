@@ -2,8 +2,9 @@ numpy
 pandas
 cobra>=0.25.0
 rich_argparse
-# Not yet on PyPI -- private repo, requires SSH access. Once published,
-# this line can go back to a bare "cobra-netgraph".
+# Until cobra-netgraph is on PyPI, development installs fetch it from its repo (requires SSH access).
+# pyproject.toml declares it by name, which is what PyPI needs. Once released, this line can go back to a bare
+# "cobra-netgraph".
 cobra-netgraph @ git+ssh://git@github.com/migp11/cobra-netgraph.git
 pytest
 

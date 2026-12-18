@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mteapy"
-version = "0.1.2"
+version = "0.2.0"
 authors = [
      {name = "Xavier Benedicto Molina", email = "xavier.benedicto@bsc.es"},
      {name = "Miguel Ponce de Leon", email = "miguel.ponce@bsc.es"}
@@ -12,7 +12,7 @@ authors = [
 description = "Python library for Metabolic Task Enrichment Analysis"
 readme = "README.md"
 license = {file = "LICENSE"}
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 classifiers=[
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
@@ -23,8 +23,9 @@ dependencies = [
     "pandas",
     "cobra>=0.25.0",
     "rich_argparse",
-    # Not yet on PyPI -- private repo, needs SSH access. Once published, make this a bare "cobra-netgraph".
-    "cobra-netgraph @ git+ssh://git@github.com/migp11/cobra-netgraph.git",
+    # PyPI rejects direct-URL dependencies, so this is the published name. Until cobra-netgraph is released
+    # (TestPyPI first), install it from its repository: see requirements.txt.
+    "cobra-netgraph>=0.1.0",
 ]
 
 [project.scripts]

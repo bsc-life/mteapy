@@ -37,8 +37,8 @@ run-mtea models list                 # Human-GEM-2.0.1-gpr1 should be listed wit
 If the model is listed as unusable with "is a Git LFS pointer", the clone was made without
 `git-lfs`: install it and run `git lfs pull` inside the repository.
 
-The `cobra-netgraph` dependency is not on PyPI yet and is fetched from its GitHub repository
-over SSH, so that access is needed for now. The local visualizer is started with
+The `cobra-netgraph` dependency is declared by name (`cobra-netgraph>=0.1.0`). Until it is released on PyPI,
+install it first from its repository over SSH (`pip install -r requirements.txt` does it). The local visualizer is started with
 `cd webapp && python -m uvicorn server:app` (see `webapp/README.md`).
 
 ## **Overview**
