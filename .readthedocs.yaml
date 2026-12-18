@@ -1,0 +1,16 @@
+version: 2
+
+build:
+  os: ubuntu-22.04
+  tools:
+    python: "3.11"
+
+sphinx:
+  configuration: docs/conf.py
+  fail_on_warning: false
+
+python:
+  install:
+    # Only what the docs need. The package itself is imported from src/ (see docs/conf.py), with its heavy
+    # dependencies mocked, so the build does not need cobra-netgraph, Gurobi or the Git LFS data.
+    - requirements: docs/requirements.txt

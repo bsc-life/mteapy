@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.2.0 (unreleased)
+
+- Context-aware scoring: every alternative route and enzyme complex of a task is scored (`--mapping-strategy
+  context-aware`), with a route database per model and a local web visualizer.
+- TAS and CellFie: `--n_cpus`, `--expression_scale`, `--or_func sum` (TAS), `--expression_threshold`, `--route_ranking`,
+  `--evidence_output`, and a `mteapy_params.txt` next to each run's results.
+- **Behaviour change (2026-12-17):** `--complete_ties` defaults to `allow`, so `tas_complete.tsv` counts ties between
+  complexes as supported. The strict flag is always written as `tas_unambiguous.tsv`. Scores are unchanged.
+- Bundled model `Human-GEM-2.0.1-gpr1` (GPR fix for COX7B2 and ATP5MGL).
+- Python 3.10 or newer is required; `cobra-netgraph` is declared by name.
+
+## 0.1.2
+
+Random seed option for reproducibility.
