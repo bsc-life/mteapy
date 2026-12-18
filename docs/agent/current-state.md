@@ -10,7 +10,8 @@ merged into `main` when a release is cut. See `workflows.md`, "Branches and rele
 
 `feature/context-aware-scoring` (the context-aware scoring layer, the webapp, models, route evidence options,
 `--complete_ties` default flip) was merged into `main` on 2026-12-18 and `devel` was created from it. Version in
-`pyproject.toml`: 0.2.0 (not tagged or published yet; PyPI and Read the Docs have nothing of mteapy). Don't commit
+`pyproject.toml`: 0.2.0 (not tagged or published yet; PyPI and Read the Docs have nothing of mteapy). The remote `devel` that existed before (the old 2025 development line, unrelated history, last commit 2025-07-12)
+was archived as `devel-legacy` on 2026-12-18 and `devel` was replaced. Don't commit
 unasked; ask before pushing `main`/`devel` or tagging.
 
 ## Recently done
