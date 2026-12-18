@@ -192,3 +192,14 @@ after an already-done clone that only got the pointer stub.
   then `twine check`. The wheel is ~14 MB; `routes.db` is Git LFS, so build from a clone with LFS resolved.
 - `cobra-netgraph` is a separate repo and a hard dependency (declared by name; PyPI rejects `git+ssh` URLs): release
   it first. The visualizer (`webapp/`) is not part of the wheel.
+
+## Public documentation (Sphinx, Read the Docs)
+
+`docs/` holds the user documentation (`conf.py`, `index.md`, `installation.md`, `methods.md`, `cli.md`,
+`scoring-options.md`, `python-api.md`, `changelog.md`; `docs/agent/` is excluded) and `.readthedocs.yaml` at the root
+builds it. The CLI page is generated from the argparse parser and the API page from docstrings, with cobra,
+cobra-netgraph and the solvers mocked (`autodoc_mock_imports`), so the build needs only `docs/requirements.txt`. Local
+build: `pip install -r docs/requirements.txt && python -m sphinx -b html docs <outdir>`. Keep `scoring-options.md` in
+step with the README section it was copied from. The older GitHub Pages site (branch `gh-pages`,
+bsc-life.github.io/mteapy) has the tutorials and is separate.
+
