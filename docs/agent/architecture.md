@@ -73,7 +73,8 @@ src/mteapy/
   data/               Also HumanGEM.xml.gz (older, see version-mismatch note
                       below), task_structure_matrix.tsv, task_metadata.tsv,
                       essential-genes tables -- the classic/TIDE path's inputs.
-webapp/
+src/mteapy/webapp/
+  cli.py              `mtea-web` entry point (uvicorn).
   server.py           FastAPI app: task listing, dataset upload, live
                       scoring, route-network JSON for the frontend.
   static/              Vanilla JS/D3/dagre frontend (no build step).
@@ -141,9 +142,9 @@ in `enumerate_routes.py`'s own docstring -- don't "fix" it by silently
 swapping one file for the other; if it ever needs reconciling, that's a
 deliberate decision, not a bug fix.
 
-## Webapp (`webapp/server.py`)
+## Webapp (`src/mteapy/webapp/server.py`)
 
-Local-only FastAPI app, not part of the installable package. Key things
+Local-only FastAPI app, part of the installable package since 0.2.0 (`mtea-web`; deps in the `webapp` extra). Key things
 that are *not* obvious from a first read:
 
 - Every lookup is keyed by **`(task_list, task_id)`**, never `task_id`
@@ -165,7 +166,7 @@ that are *not* obvious from a first read:
   load lazily into a per-model `ModelContext` (model, DB connection,
   caches). Annotation tables come from the manifest, not a sibling
   checkout. `MTEAPY_MODELS` overrides where models are looked for.
-- Scoring is a **Run** (`webapp/runs.py`): `POST /api/runs {model,
+- Scoring is a **Run** (`src/mteapy/webapp/runs.py`): `POST /api/runs {model,
   task_list, dataset_id, method, params}` validates against
   `mteapy.methods`, then scores every task of the list against every
   sample in a worker thread (`context_scoring.score_tasks_report`);

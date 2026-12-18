@@ -47,7 +47,7 @@ unasked; ask before pushing `main`/`devel` or tagging.
 ## Open ideas (nothing decided)
 
 - CLI export of task graphs like the web's SVG (options: Graphviz, Node+dagre, headless browser).
-- Vendor d3/dagre into `webapp/static` so the page works offline (today they load from cdnjs/jsdelivr; a blocked CDN
+- Vendor d3/dagre into `src/mteapy/webapp/static` so the page works offline (today they load from cdnjs/jsdelivr; a blocked CDN
   makes tasks/networks silently not show).
 - A bundle option that omits the signal (scores only, ~0.5 KB/sample; the web then could not draw networks).
 - Side-by-side comparison of two datasets/samples in the webapp.

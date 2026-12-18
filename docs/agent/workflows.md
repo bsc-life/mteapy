@@ -141,9 +141,8 @@ hasn't changed).
 ## Running the webapp
 
 ```sh
-cd webapp
-source ../venv/bin/activate
-python -m uvicorn server:app --port 8765
+source venv/bin/activate
+mtea-web --port 8765          # = uvicorn mteapy.webapp.server:app; needs the `webapp` extra
 ```
 
 `MTEAPY_MODELS=<model folder or dir of them>` makes it look for models elsewhere than the bundled
@@ -191,7 +190,7 @@ after an already-done clone that only got the pointer stub.
 - Build in a scratch copy (not in the repo, so no `dist/` or `build/` appears): `python -m build --outdir <dir> <copy>`,
   then `twine check`. The wheel is ~14 MB; `routes.db` is Git LFS, so build from a clone with LFS resolved.
 - `cobra-netgraph` is a separate repo and a hard dependency (declared by name; PyPI rejects `git+ssh` URLs): release
-  it first. The visualizer (`webapp/`) is not part of the wheel.
+  it first. The visualizer (`mteapy.webapp`, command `mtea-web`) is part of the wheel; its dependencies are the `webapp` extra.
 
 ## Public documentation (Sphinx, Read the Docs)
 
