@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- TAS: `--extended_output FILE.npz` (every tied winning route per task x sample, with the route to reaction mapping and a
+  fingerprint of the routes used; the winning and tied complexes per reaction x sample), `--only_flexible`, `--samples FILE`
+  and `--tasks FILE`. Same pass as the scores, which do not change.
 - Documentation: tutorials with a worked TIDE example on the paper's AGS data (`examples/ags-dea-PI3Ki.tsv`), a page on
   the models and task lists, and the citation of the published paper.
 

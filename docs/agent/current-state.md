@@ -25,6 +25,9 @@ unasked; ask before pushing `main`/`devel` or tagging.
   wishlist: items 1, 2, 3, 5, 6. The MN5 validation job 50222124 finished OK (19 min, 112 CPUs); its outputs are what
   the study repo uses.
 
+- **Extended output (branch `feature/extended-output`, 2026-12-21):** `--extended_output`, `--only_flexible`, `--samples`,
+  `--tasks` for TAS (see `decisions.md`). Tested; not yet merged or released.
+
 - **Bundled model now `Human-GEM-2.0.1-gpr1`** (GPR fix for COX7B2/ATP5MGL, see `decisions.md`); routes.db sha/version
   updated in place, routes unchanged (committed and pushed, `5a305ec`). The study repo `metabolic-variability` must
   update its venv and regenerate its outputs (`Human-GEM-2.0.1` no longer exists as a key).

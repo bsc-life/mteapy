@@ -4,6 +4,24 @@ Newest first. Each entry is here because the reasoning isn't obvious
 from the diff alone -- if you're about to "simplify" or "fix" one of
 these, read the entry first.
 
+## Extended output: all tied routes and winning complexes, one pass (2026-12-21)
+
+Asked by the `metabolic-variability` study (wishlist item 1): with `--complete_ties allow` 68% of task x sample cells have
+several tied routes (median ~8-10), so a single `chosen_route` cannot compare route usage between tissues. `--extended_output
+FILE.npz` (TAS, context-aware) writes, from the same pass as the scores, (1) every tied winning route id per cell (ragged:
+offsets + flat int32, cell = `task_index * n_samples + sample_index`) with the route to reaction mapping and a sha256 of the
+routes (`routes_fingerprint`, also the database's own fingerprint in `params`), and (2) per reaction x sample an evidence code
+and the winning/tied complexes as indices into the reaction's candidate complexes (listed in the file). `--only_flexible`
+restricts (2) to reactions with two or more candidate complexes; `--samples` / `--tasks` restrict the run to listed ids.
+Why in the scoring pass: `_score_sample_block` already holds each sample's reaction assessments (`reaction_cache`), so
+recording costs no second computation and scores cannot differ (checked: TSVs and `--evidence_output` byte-identical, and
+the `.npz` equals a direct `assess_reaction` / `score_tasks_report` recomputation on real GTEx samples). Not done: the
+runner-up margin (item 1.3), CellFie. Flexible-reaction counts, reconciled with the study (2026-12-21): they count only the tasks with two or more routes (218 on
+HumanGEM-Full, 145 on CellFie; same task counts here) and get 962 / 627 reactions with two or more candidate complexes;
+`--only_flexible` counts the reactions of every scored task (1057 / 707), because a one-route task can still show which
+complex wins. Restricted to the tasks with two or more routes we get 963 / 628, one more than theirs in each list (not
+traced; possibly one reaction treated differently). To get their set, pass `--tasks` with the multi-route task ids.
+
 ## Route evidence counts, route ranking, OR as a sum and the expression scale: all opt-in (2026-12-17)
 
 Asked by the `metabolic-variability` study (its `wishlist.md`, items 7, 8, 9) after finding `tas_complete` unusable as an
