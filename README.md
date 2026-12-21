@@ -133,7 +133,7 @@ Visit [bsc-life.github.io/mteapy](https://bsc-life.github.io/mteapy/) to check t
 
 ## **Citation**
 
-Benedicto, X; Flobak, Å; Ponce-de-León, M; Valencia, A. **Using Constraint-Based Metabolic Modeling to Elucidate Drug-Induced Metabolic Changes in a Cancer Cell Line**. _BioRxiv_ 2025. https://doi.org/10.1101/2025.05.08.652850
+Benedicto, X.; Flobak, Å.; Ponce-de-Leon, M.; Valencia, A. **Constraint based modeling of drug induced metabolic changes in a cancer cell line**. _npj Systems Biology and Applications_ 2025, 11, 111. https://doi.org/10.1038/s41540-025-00586-y
 
 
 ## **Contact**

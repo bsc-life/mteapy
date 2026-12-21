@@ -10,11 +10,14 @@ alternative route and enzyme complex of a task.
 :caption: Contents
 
 installation
+tutorials
+models
 methods
 cli
 scoring-options
 python-api
+citation
 changelog
 ```
 
-Source code and issues: <https://github.com/bsc-life/mteapy>. Tutorials: <https://bsc-life.github.io/mteapy/>.
+Source code and issues: <https://github.com/bsc-life/mteapy>. How to cite: [Citation](citation.md).

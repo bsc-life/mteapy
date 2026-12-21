@@ -14,8 +14,8 @@ cd mteapy
 pip install -e .
 ```
 
-`mteapy` depends on [`cobra-netgraph`](https://github.com/migp11/cobra-netgraph). Until it is released on PyPI, install it
-first from its repository (`pip install -r requirements.txt` does it, and needs SSH access).
+`mteapy` depends on [`cobra-netgraph`](https://pypi.org/project/cobra-netgraph/), which `pip` installs automatically.
+(`requirements.txt` in the repository installs it from GitHub instead, for development; that needs SSH access.)
 
 ## Local visualizer
 
