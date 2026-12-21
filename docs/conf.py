@@ -17,6 +17,14 @@ except Exception:                                    # pragma: no cover - docs b
     release = "0.2.0"
 version = release
 
+# mteapy.parser reads its version from the installed package metadata. The docs build does not install the
+# package (its dependencies are mocked), so report the version from pyproject.toml instead.
+import importlib.metadata as _metadata
+_real_version = _metadata.version
+def _version(name):
+    return release if name == "mteapy" else _real_version(name)
+_metadata.version = _version
+
 extensions = ["myst_parser", "sphinx.ext.autodoc", "sphinx.ext.napoleon", "sphinx.ext.viewcode", "sphinxarg.ext"]
 myst_enable_extensions = ["colon_fence"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
