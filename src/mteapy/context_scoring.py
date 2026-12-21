@@ -671,6 +671,31 @@ def evidence_record(report: TaskActivityReport, core: frozenset, threshold: floa
                int(report.is_complete), int(report.is_complete_with_ties), int(report.ranking_fallback)))
 
 
+REACTION_EVIDENCE_CODES = {
+    ReactionEvidence.NO_GPR: 0, ReactionEvidence.NO_DATA: 1, ReactionEvidence.NO_EVIDENCE: 2,
+    ReactionEvidence.SUPPORTED: 3, ReactionEvidence.AMBIGUOUS: 4,
+}
+"""The int8 code of each `ReactionEvidence` in the extended output (`cx_evidence`)."""
+
+
+def flexible_reactions(tasks_routes: dict, complex_cache: dict) -> frozenset:
+    """Reactions of the routes of `tasks_routes` with two or more candidate complexes: the only ones
+    where which complex wins can differ between samples."""
+    used = {r for routes in tasks_routes.values() for reactions in routes.values() for r in reactions}
+    return frozenset(r for r in used if len(complex_cache.get(r, ())) >= 2)
+
+
+def routes_fingerprint(tasks_routes: dict) -> str:
+    """sha256 of the routes of `tasks_routes` (task, route id and sorted reaction ids of every route, in task and
+    route-id order): it identifies the route ids an extended output refers to."""
+    import hashlib
+    digest = hashlib.sha256()
+    for task_id in sorted(tasks_routes):
+        for route_id in sorted(tasks_routes[task_id]):
+            digest.update(f"{task_id}\t{route_id}\t{','.join(sorted(tasks_routes[task_id][route_id]))}\n".encode())
+    return digest.hexdigest()
+
+
 # Inputs of `_score_sample_block`, set by `score_tasks_report` before any worker is forked.
 _SCORING_STATE: dict = {}
 
@@ -697,8 +722,33 @@ def _score_sample_block(samples: list) -> dict:
             if st["evidence"]:
                 row += (evidence_record(report, core, st["expression_threshold"]),)
             per_task[task_id] = row
+        if st["extended"]:
+            per_task = {"tasks": per_task, "extended": _extended_sample_record(per_task, reaction_cache, st)}
         out[sample] = per_task
     return out
+
+
+def _extended_sample_record(per_task: dict, reaction_cache: dict, st: dict) -> dict:
+    """One sample's share of the extended output, from the very reaction assessments that produced its scores:
+    for every task the winning (tied) route ids, and for every recorded reaction its evidence code and the
+    indices (into its candidate complexes) of the winning complexes."""
+    tied = [per_task[task_id][3] for task_id in st["task_ids"]]
+    tied_counts = np.fromiter((len(t) for t in tied), dtype="int32", count=len(tied))
+    tied_flat = np.fromiter((rid for t in tied for rid in t), dtype="int32", count=int(tied_counts.sum()))
+    reactions = st["ext_reactions"]
+    evidence = np.zeros(len(reactions), dtype="int8")
+    win_counts = np.zeros(len(reactions), dtype="int32")
+    win_flat = []
+    for i, rid in enumerate(reactions):
+        assessment = reaction_cache[rid]
+        evidence[i] = REACTION_EVIDENCE_CODES[assessment.evidence]
+        if assessment.winning_complexes:
+            index = st["ext_complex_index"][rid]
+            winners = sorted(index[c] for c in assessment.winning_complexes)
+            win_counts[i] = len(winners)
+            win_flat.extend(winners)
+    return {"tied_counts": tied_counts, "tied_flat": tied_flat, "cx_evidence": evidence,
+            "cx_counts": win_counts, "cx_flat": np.array(win_flat, dtype="int16")}
 
 
 def score_tasks_report(
@@ -716,6 +766,8 @@ def score_tasks_report(
     route_ranking: str = "maxmin",
     complete_ties: str = "allow",
     evidence: bool = False,
+    extended: bool = False,
+    extended_reactions=None,
 ) -> dict:
     """Score every task in `tasks_routes` against every sample (column) in `expr_df`.
 
@@ -735,6 +787,10 @@ def score_tasks_report(
     and, with ``evidence=True``, ``evidence``: ``{"tasks", "samples", "core_size", "arrays"}``
     where ``arrays`` maps each `EVIDENCE_FIELDS` name to a tasks x samples numpy array
     (`write_evidence_npz` saves it). It comes out of the same pass as the scores.
+
+    With ``extended=True``, ``extended``: the ids of **all** the routes tied for each task x sample cell and the
+    winning (and tied) complexes of each reaction x sample, ragged (offsets + a flat array) because ties are the
+    norm; see `write_extended_npz` for the layout. Same pass, the scores are unchanged.
 
     Call `score_task` directly (per task, per sample) for the full
     per-route/per-reaction/per-complex report.
@@ -787,6 +843,12 @@ def score_tasks_report(
         The strict flag is always returned as ``unambiguous``.
     evidence:
         Also return the per task x sample integer evidence counts (see above).
+    extended:
+        Also return the tied winning route ids per task x sample and the winning complexes per reaction x
+        sample (see above).
+    extended_reactions:
+        With ``extended``, the reactions to record complexes for (default: every reaction of the routes; see
+        `flexible_reactions` for the ones with two or more candidate complexes). Ids that no route uses are an error.
     """
     if or_func not in _SUPPORTED_OR_FUNCS:
         raise ValueError(f"Unsupported or_func {or_func!r}; use one of {_SUPPORTED_OR_FUNCS}")
@@ -804,6 +866,15 @@ def score_tasks_report(
         all_reactions = sorted(
             {r for routes in tasks_routes.values() for reactions in routes.values() for r in reactions})
         complex_cache = build_complex_cache(model, all_reactions)
+
+    route_reactions = {r for routes in tasks_routes.values() for rs in routes.values() for r in rs}
+    if extended_reactions is None:
+        ext_reactions = sorted(route_reactions)
+    else:
+        unknown = set(extended_reactions) - route_reactions
+        if unknown:
+            raise ValueError(f"extended_reactions not in any route: {sorted(unknown)[:5]}")
+        ext_reactions = sorted(extended_reactions)
 
     cells: dict[str, dict[str, dict]] = {"scores": {}, "complete": {}, "tied": {}, "winners": {}, "unambiguous": {}}
     for key in cells:
@@ -823,16 +894,22 @@ def score_tasks_report(
     if evidence:
         arrays = {name: np.zeros((len(task_ids), len(samples)), dtype=EVIDENCE_DTYPES.get(name, "int16"))
                   for name in EVIDENCE_FIELDS}
+    ext_parts: list = [None] * len(samples)
     row_of = {task_id: i for i, task_id in enumerate(task_ids)}
     col_of = {sample: j for j, sample in enumerate(samples)}
     _SCORING_STATE.update(tasks_routes=tasks_routes, complex_cache=complex_cache, expr_df=expr_df,
                           aggregation=aggregation, or_func=or_func, missing_genes=missing_genes,
                           expression_scale=expression_scale, expression_threshold=expression_threshold,
                           route_ranking=route_ranking, complete_ties=complete_ties, evidence=evidence,
-                          cores=cores)
+                          cores=cores, extended=extended, task_ids=task_ids, ext_reactions=ext_reactions,
+                          ext_complex_index={r: {c: k for k, c in enumerate(complex_cache.get(r, ()))}
+                                             for r in ext_reactions} if extended else {})
     try:
         def collect(block_result):
             for sample, per_task in block_result.items():
+                if extended:
+                    ext_parts[col_of[sample]] = per_task["extended"]
+                    per_task = per_task["tasks"]
                 for task_id, row in per_task.items():
                     score, complete, tied, winners, unambiguous = row[:5]
                     cells["scores"][task_id][sample] = score
@@ -875,7 +952,85 @@ def score_tasks_report(
             "tasks": task_ids, "samples": samples, "arrays": arrays,
             "core_size": np.array([len(cores[t]) for t in task_ids], dtype="int16"),
         }
+    if extended:
+        out["extended"] = _assemble_extended(tasks_routes, task_ids, samples, complex_cache, ext_reactions, ext_parts)
     return out
+
+
+def _ragged(counts_by_sample: list, flat_by_sample: list, dtype) -> tuple:
+    """`(offsets, flat)` of a rows x samples ragged table from its samples' parts, with cell `(row, sample)` at
+    index `row * n_samples + sample`: its values are `flat[offsets[k]:offsets[k + 1]]`."""
+    n_samples = len(counts_by_sample)
+    counts = np.stack(counts_by_sample, axis=1)               # rows x samples
+    n_rows = counts.shape[0]
+    offsets = np.zeros(counts.size + 1, dtype="int64")
+    np.cumsum(counts.ravel(), out=offsets[1:])
+    flat = np.empty(int(offsets[-1]), dtype=dtype)
+    cells = np.arange(n_rows) * n_samples
+    for j, (cnt, part) in enumerate(zip(counts_by_sample, flat_by_sample)):
+        if len(part):
+            src_start = np.concatenate(([0], np.cumsum(cnt)[:-1]))
+            flat[np.repeat(offsets[cells + j] - src_start, cnt) + np.arange(len(part))] = part
+    if offsets[-1] < 2 ** 31:
+        offsets = offsets.astype("int32")
+    return offsets, flat
+
+
+def _assemble_extended(tasks_routes, task_ids, samples, complex_cache, ext_reactions, parts) -> dict:
+    """The extended output's arrays from the per-sample parts (see `write_extended_npz` for their meaning)."""
+    tied_offsets, tied_flat = _ragged([p["tied_counts"] for p in parts], [p["tied_flat"] for p in parts], "int32")
+    win_offsets, win_flat = _ragged([p["cx_counts"] for p in parts], [p["cx_flat"] for p in parts], "int16")
+    route_reactions = sorted({r for routes in tasks_routes.values() for rs in routes.values() for r in rs})
+    reaction_index = {r: i for i, r in enumerate(route_reactions)}
+    route_task, route_id, route_sizes, route_rxn = [], [], [], []
+    for i, task_id in enumerate(task_ids):
+        for rid in sorted(tasks_routes[task_id]):
+            members = sorted(reaction_index[r] for r in tasks_routes[task_id][rid])
+            route_task.append(i); route_id.append(rid); route_sizes.append(len(members)); route_rxn.extend(members)
+    complexes = [complex_cache.get(r, ()) for r in ext_reactions]
+    cplx_offsets = np.zeros(len(complexes) + 1, dtype="int32")
+    np.cumsum([len(c) for c in complexes], out=cplx_offsets[1:])
+    return {
+        "tasks": task_ids, "samples": samples,
+        "tied_offsets": tied_offsets, "tied_route_ids": tied_flat,
+        "route_task": np.array(route_task, dtype="int32"), "route_id": np.array(route_id, dtype="int32"),
+        "route_rxn_offsets": np.concatenate(([0], np.cumsum(route_sizes))).astype("int32"),
+        "route_rxn_index": np.array(route_rxn, dtype="int32"), "route_reactions": route_reactions,
+        "routes_sha256": routes_fingerprint({t: tasks_routes[t] for t in task_ids}),
+        "cx_reactions": ext_reactions,
+        "cx_complex_offsets": cplx_offsets,
+        "cx_complex_genes": [";".join(c) for cs in complexes for c in cs],
+        "cx_evidence": np.stack([p["cx_evidence"] for p in parts], axis=1) if parts else np.zeros((0, 0), "int8"),
+        "cx_win_offsets": win_offsets, "cx_win_index": win_flat,
+    }
+
+
+def write_extended_npz(path: str, extended: dict, params: dict | None = None) -> None:
+    """Save `score_tasks_report(..., extended=True)["extended"]` as one compressed ``.npz``.
+
+    Everything is a plain numeric or string array (load with ``numpy.load(path, allow_pickle=False)``). Tables
+    that are ragged (ties) use offsets + one flat array; the cell `(row, sample)` of a rows x samples table is
+    number `row * n_samples + sample`, and its values are `flat[offsets[k]:offsets[k + 1]]`.
+
+    - `tasks`, `samples`, `params` (JSON text of the scoring parameters and what identifies the routes' database).
+    - **Routes**: `tied_offsets` / `tied_route_ids` (int32): the ids of all routes tied at the top for each
+      task x sample cell (the route ranking decides which are tied). The routes: `route_task` (index into `tasks`),
+      `route_id`, and `route_rxn_offsets` / `route_rxn_index` (indices into `route_reactions`, a sorted array of
+      reaction ids) give the reactions of every route of the selected tasks; `routes_sha256` fingerprints them
+      (`routes_fingerprint`).
+    - **Complexes**: `cx_reactions` (sorted reaction ids), their candidate complexes as `cx_complex_offsets` /
+      `cx_complex_genes` (each complex is its genes joined by ``;``, in the order its index refers to),
+      `cx_evidence` (int8, reactions x samples, codes in `REACTION_EVIDENCE_CODES`), and the winning complexes as
+      `cx_win_offsets` / `cx_win_index` (int16 indices into the reaction's complexes; one for a supported reaction,
+      several when they tie, none otherwise).
+    """
+    import json
+    arrays = {k: (np.array(v, dtype=str) if isinstance(v, list) else v) for k, v in extended.items()}
+    codes = {e.value: c for e, c in REACTION_EVIDENCE_CODES.items()}
+    np.savez_compressed(path, params=np.array(json.dumps(params or {}, sort_keys=True)),
+                        cx_evidence_codes=np.array(json.dumps(codes, sort_keys=True)),
+                        routes_sha256=np.array(extended["routes_sha256"]),
+                        **{k: v for k, v in arrays.items() if k != "routes_sha256"})
 
 
 def write_evidence_npz(path: str, evidence: dict, params: dict | None = None) -> None:
@@ -932,6 +1087,9 @@ def compute_TAS(
         complete_ties: str = "allow",
         evidence_output: str | None = None,
         return_unambiguous: bool = False,
+        extended_output: str | None = None,
+        extended_reactions=None,
+        provenance: dict | None = None,
     ):
     """Task Activity Score (TAS): project expression straight through each
     task's GPR (AND = min, OR = `or_func`) and aggregate across its
@@ -1004,6 +1162,12 @@ def compute_TAS(
         Path of a ``.npz`` file to write the per task x sample evidence counts to
         (`write_evidence_npz`), from the same pass as the scores.
 
+    extended_output: str, optional
+        Path of a ``.npz`` file to write the tied winning route ids per task x sample and the winning
+        complexes per reaction x sample to (`write_extended_npz`), from the same pass as the scores, which
+        do not change. Context-aware only. `extended_reactions` restricts the complexes to those reactions
+        (e.g. `flexible_reactions`); `provenance` is added to the file's parameters (e.g. the routes database).
+
     mapping_strategy: str ["classic" | "context-aware"]
         "classic" (default) scores each task's single, fixed reaction set
         from `task_structure`. "context-aware" instead scores every
@@ -1049,11 +1213,14 @@ def compute_TAS(
     else:
         raise ValueError(f"Unsupported mapping_strategy {mapping_strategy!r}. Please, use 'classic' or 'context-aware'.")
 
+    if extended_output is not None and mapping_strategy != "context-aware":
+        raise ValueError("extended_output needs mapping_strategy='context-aware' (it records routes and complexes)")
     scaled = to_scale(expr_data, expression_scale)
     report = score_tasks_report(
         tasks_routes, model, scaled, aggregation=aggregation, or_func=or_func, missing_genes=missing_genes,
         n_cpus=n_cpus, expression_scale=expression_scale, expression_threshold=expression_threshold,
-        route_ranking=route_ranking, complete_ties=complete_ties, evidence=evidence_output is not None)
+        route_ranking=route_ranking, complete_ties=complete_ties, evidence=evidence_output is not None,
+        extended=extended_output is not None, extended_reactions=extended_reactions)
     scores_df, complete_df = report["scores"], report["complete"]
     scores_df.index.name = "task_id"
     complete_df.index.name = "task_id"
@@ -1062,6 +1229,12 @@ def compute_TAS(
             "method": "TAS", "aggregation": aggregation, "or_func": or_func, "missing_genes": missing_genes,
             "expression_scale": expression_scale, "expression_threshold": expression_threshold,
             "route_ranking": route_ranking, "complete_ties": complete_ties, "mapping_strategy": mapping_strategy})
+    if extended_output is not None:
+        write_extended_npz(extended_output, report["extended"], {
+            "method": "TAS", "aggregation": aggregation, "or_func": or_func, "missing_genes": missing_genes,
+            "expression_scale": expression_scale, "expression_threshold": expression_threshold,
+            "route_ranking": route_ranking, "complete_ties": complete_ties, "mapping_strategy": mapping_strategy,
+            **(provenance or {})})
     if return_unambiguous:
         unambiguous_df = report["unambiguous"]
         unambiguous_df.index.name = "task_id"

@@ -35,4 +35,22 @@ scored on its own, so the results do not depend on `N`.
   `n_nodata`; plus `chosen_route`, `cov_max` and `cov_route` (the best coverage over all routes), `n_tied_routes`,
   `n_ambiguous`, `complete_strict`, `complete_ties` and `knee_fallback`. Load it with `numpy.load`.
 
+- `--extended_output FILE.npz`: from the same pass (scores and `--evidence_output` unchanged), **every route tied at the
+  top** of each task x sample cell, and **the winning complexes** of each reaction x sample. Ties are the norm (about 68%
+  of cells have several tied routes), so one chosen route is not enough to compare route usage. Arrays, ragged ones as
+  offsets plus one flat array (the cell `(row, sample)` is number `row * n_samples + sample`, its values
+  `flat[offsets[k]:offsets[k + 1]]`): `tied_offsets` / `tied_route_ids` (all tied route ids); the route to reaction
+  mapping of the database used, `route_task`, `route_id`, `route_rxn_offsets`, `route_rxn_index` into `route_reactions`,
+  with `routes_sha256` as its fingerprint (also `routes_fingerprint` of the database in `params`); `cx_reactions`, their
+  candidate complexes (`cx_complex_offsets`, `cx_complex_genes`, genes joined by `;`), `cx_evidence` (int8, codes in
+  `cx_evidence_codes`: no_gpr 0, no_data 1, no_evidence 2, supported 3, ambiguous 4) and `cx_win_offsets` /
+  `cx_win_index` (indices of the winning complexes: one if supported, several if they tie, none otherwise). Context-aware
+  mapping only. Load with `numpy.load(path, allow_pickle=False)`.
+- `--only_flexible`: with `--extended_output`, record complexes only for the reactions with two or more candidate
+  complexes in the routes of the scored tasks (the others cannot change winner). The route ties and the route mapping
+  are always complete.
+- `--samples FILE` and `--tasks FILE`: score only the sample ids (column names of the expression file) or task ids
+  listed, one per line (blank lines and lines starting with `#` are ignored; text after a tab is ignored). Each
+  remaining cell has the score of a run with everything. Unknown ids are an error.
+
 Each run writes `mteapy_params.txt` next to its results with the options it used.

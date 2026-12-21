@@ -12,7 +12,7 @@ from mteapy.colors import bcolors as bc
 from mteapy.utils import print_banner, mask_lfc_values, add_task_metadata, check_ensemblid
 from mteapy.tide import compute_TIDEe, compute_TIDE
 from mteapy.cellfie import compute_CellFie
-from mteapy.context_scoring import build_complex_cache, compute_TAS
+from mteapy.context_scoring import build_complex_cache, compute_TAS, flexible_reactions
 from mteapy import inputcheck, methods, registry, results, taskdb
 from mteapy.cmds import enumerate_routes as enumerate_routes_cmd
 
@@ -98,7 +98,8 @@ def _write_run_params(out_dir, method_id, args, names):
 
 
 _TAS_PARAM_NAMES = ("aggregation", "or_func", "expression_scale", "expression_threshold", "route_ranking",
-                    "complete_ties", "missing_genes", "mapping_strategy", "n_cpus", "evidence_output")
+                    "complete_ties", "missing_genes", "mapping_strategy", "n_cpus", "evidence_output",
+                    "extended_output", "only_flexible", "samples", "tasks")
 
 
 _CELLFIE_PARAM_NAMES = ("expression_scale", "thresh_type", "local_thresh_type", "minmaxmean_thresh_type", "upper_bound",
@@ -106,17 +107,61 @@ _CELLFIE_PARAM_NAMES = ("expression_scale", "thresh_type", "local_thresh_type", 
                         "mapping_strategy", "n_cpus")
 
 
-def _run_tas(args, expr_data_df, task_structure, model, tasks_routes):
+def _read_id_list(path: str) -> list:
+    """The ids in a text file, one per line (blank lines and lines starting with # ignored; text after a tab
+    is ignored, so a column of a table can be used)."""
+    with open(path) as handle:
+        ids = [line.split("\t")[0].strip() for line in handle]
+    return [i for i in ids if i and not i.startswith("#")]
+
+
+def _restrict_tas(args, expr_data_df, task_structure, tasks_routes):
+    """Apply `--samples` and `--tasks`: the samples' columns and the tasks' routes (or task structure) kept. The
+    scores of what remains are those of a run with everything (TAS scores each cell on its own)."""
+    if args.samples:
+        wanted = _read_id_list(args.samples)
+        missing = [s for s in wanted if s not in expr_data_df.columns]
+        if missing:
+            raise ValueError(f"--samples: {len(missing)} id(s) not columns of the expression file, e.g. {missing[:3]}")
+        expr_data_df = expr_data_df[[c for c in expr_data_df.columns if c in set(wanted)]]
+        print(f"--samples: {len(expr_data_df.columns)} samples kept.")
+    if args.tasks:
+        wanted = _read_id_list(args.tasks)
+        available = list(tasks_routes) if tasks_routes is not None else list(task_structure.columns)
+        missing = [t for t in wanted if t not in available]
+        if missing:
+            raise ValueError(f"--tasks: {len(missing)} id(s) not in the task list, e.g. {missing[:3]}")
+        keep = [t for t in available if t in set(wanted)]
+        if tasks_routes is not None:
+            tasks_routes = {t: tasks_routes[t] for t in keep}
+        else:
+            task_structure = task_structure[keep]
+        print(f"--tasks: {len(keep)} tasks kept.")
+    return expr_data_df, task_structure, tasks_routes
+
+
+def _run_tas(args, expr_data_df, task_structure, model, tasks_routes, complex_cache=None, context=None):
     """`compute_TAS` with the options of the command line."""
     if args.evidence_output and args.mapping_strategy != "context-aware":
         raise ValueError("--evidence_output needs --mapping-strategy context-aware (it counts the reactions of routes)")
+    if args.extended_output and args.mapping_strategy != "context-aware":
+        raise ValueError("--extended_output needs --mapping-strategy context-aware (it records routes and complexes)")
+    if args.only_flexible and not args.extended_output:
+        raise ValueError("--only_flexible needs --extended_output")
+    extended_reactions = (flexible_reactions(tasks_routes, complex_cache)
+                          if args.only_flexible and complex_cache is not None else None)
+    provenance = {}
+    if context is not None:
+        provenance = {"routes_fingerprint": context.get("routes_fingerprint"), "task_list": args.task_list,
+                      "model_file": os.path.basename(context.get("model_file", ""))}
     return compute_TAS(
         expr_data_df, task_structure, model,
         aggregation=args.aggregation, or_func=args.or_func, mapping_strategy=args.mapping_strategy,
         tasks_routes=tasks_routes, missing_genes=args.missing_genes, n_cpus=args.n_cpus,
         expression_scale=args.expression_scale, expression_threshold=args.expression_threshold,
         route_ranking=args.route_ranking, complete_ties=args.complete_ties, evidence_output=args.evidence_output,
-        return_unambiguous=True,
+        return_unambiguous=True, extended_output=args.extended_output, extended_reactions=extended_reactions,
+        provenance=provenance,
     )
 
 
@@ -160,10 +205,10 @@ def main() -> None:
     print()
 
     if args.citation_flag:
-        print(f"{bc.CYAN}Cite MTEApy:{bc.ENDC}\thttps://doi.org/10.1101/2025.05.08.652850")
+        print(f"{bc.CYAN}Cite MTEApy:{bc.ENDC}\thttps://doi.org/10.1038/s41540-025-00586-y")
         print()
         print(f"{bc.CYAN}Cite TIDE:{bc.ENDC}\thttps://doi.org/10.1016/j.celrep.2021.108836")
-        print(f"{bc.CYAN}Cite TIDE-e:{bc.ENDC}\thttps://doi.org/10.1101/2025.05.08.652850")
+        print(f"{bc.CYAN}Cite TIDE-e:{bc.ENDC}\thttps://doi.org/10.1038/s41540-025-00586-y")
         print(f"{bc.CYAN}Cite CellFie:{bc.ENDC}\thttps://doi.org/10.1016/j.crmeth.2021.100040\n")
         exit(0)
 
@@ -481,7 +526,7 @@ def main() -> None:
                 print("- OK.")
                 task_structure = pd.read_csv(os.path.join(curdir, "../data/task_structure_matrix.tsv"),
                                              sep="\t", index_col=0)
-                tasks_routes = context = None
+                tasks_routes = context = complex_cache = None
 
             # Filtering genes not in model
             model_genes = [str(gene) for gene in model.genes]
@@ -504,11 +549,17 @@ def main() -> None:
             print(f"\tRoute ranking         = {args.route_ranking}")
             print(f"\tComplete with ties    = {args.complete_ties}")
             print(f"\tMissing genes         = {args.missing_genes}")
+            try:
+                expr_data_df, task_structure, tasks_routes = _restrict_tas(args, expr_data_df, task_structure, tasks_routes)
+            except ValueError as error:
+                print(f"{bc.FAIL}ERROR: {error}{bc.ENDC}\n")
+                exit(1)
             _check_gene_coverage(model, tasks_routes, set(expr_data_df.index), args.missing_genes, task_structure)
 
             # Main execution
             try:
-                scores_df, complete_df, unambiguous_df = _run_tas(args, expr_data_df, task_structure, model, tasks_routes)
+                scores_df, complete_df, unambiguous_df = _run_tas(args, expr_data_df, task_structure, model, tasks_routes,
+                                                                  complex_cache, context)
             except ValueError as error:
                 print(f"{bc.FAIL}ERROR: {error}{bc.ENDC}\n")
                 exit(1)

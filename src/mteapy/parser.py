@@ -88,6 +88,25 @@ def _add_route_evidence_args(parser):
                              "mapping only.")
 
 
+def _add_extended_output_args(parser):
+    parser.add_argument("--extended_output", action="store", type=str, dest="extended_output", default=None,
+                        metavar="FILE.npz",
+                        help="Also write, from the same pass (the scores do not change), the ids of ALL the routes tied "
+                             "at the top for every task x sample (ragged: offsets + a flat array), the reactions of every "
+                             "route (with a sha256 of the routes database used) and, for every reaction x sample, its "
+                             "evidence and its winning complexes, ties included, to one compressed .npz. Context-aware "
+                             "mapping only; can be combined with --evidence_output.")
+    parser.add_argument("--only_flexible", action="store_true", dest="only_flexible",
+                        help="With --extended_output, record complexes only for the reactions with two or more candidate "
+                             "complexes in the routes of the scored tasks (the rest cannot change winner).")
+    parser.add_argument("--samples", action="store", type=str, dest="samples", default=None, metavar="FILE",
+                        help="Score only the samples listed in FILE (one sample id per line; the column names of the "
+                             "expression file). Their scores are those of a run with every sample.")
+    parser.add_argument("--tasks", action="store", type=str, dest="tasks", default=None, metavar="FILE",
+                        help="Score only the tasks listed in FILE (one task id per line, e.g. X1). Their scores are "
+                             "those of a run with every task.")
+
+
 def _add_bundle_arg(parser):
     parser.add_argument("--bundle", action="store", type=str, dest="bundle", default=None, metavar="FILE",
                          help="Also write a self-contained results file (scores, parameters, the model and routes "
@@ -280,6 +299,7 @@ def mtea_parser():
 
     methods.add_arguments(TAS_parser, methods.TAS)
     _add_route_evidence_args(TAS_parser)
+    _add_extended_output_args(TAS_parser)
 
     _add_mapping_strategy_args(TAS_parser)
     _add_bundle_arg(TAS_parser)
