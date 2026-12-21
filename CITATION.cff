@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use MTEApy, please cite the paper below."
+title: "MTEApy"
+type: software
+authors:
+  - family-names: Benedicto Molina
+    given-names: Xavier
+  - family-names: Ponce-de-León
+    given-names: Miguel
+repository-code: "https://github.com/bsc-life/mteapy"
+url: "https://mteapy.readthedocs.io/"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Constraint based modeling of drug induced metabolic changes in a cancer cell line"
+  authors:
+    - family-names: Benedicto
+      given-names: Xavier
+    - family-names: Flobak
+      given-names: Åsmund
+    - family-names: Ponce-de-Leon
+      given-names: Miguel
+    - family-names: Valencia
+      given-names: Alfonso
+  journal: "npj Systems Biology and Applications"
+  volume: 11
+  pages: 111
+  year: 2025
+  doi: "10.1038/s41540-025-00586-y"
