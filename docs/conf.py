@@ -14,7 +14,7 @@ try:
     with open(os.path.join(os.path.dirname(__file__), "..", "pyproject.toml"), "rb") as handle:
         release = tomllib.load(handle)["project"]["version"]
 except Exception:                                    # pragma: no cover - docs build on any Python
-    release = "0.2.0"
+    release = "0.3.0"
 version = release
 
 # mteapy.parser reads its version from the installed package metadata. The docs build does not install the
