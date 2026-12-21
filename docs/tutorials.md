@@ -1,6 +1,6 @@
 # Tutorials
 
-Step-by-step recipes. Every command here was run with MTEApy 0.2.0 on a laptop. Times are for one sample and the bundled
+Step-by-step recipes. Every command here was run with MTEApy 0.3.0 on a laptop. Times are for one sample and the bundled
 Human-GEM, so expect the same order of magnitude, not the same number.
 
 ## 0. Before you start
