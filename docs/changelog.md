@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## Unreleased
+
+- Documentation: tutorials with a worked TIDE example on the paper's AGS data (`examples/ags-dea-PI3Ki.tsv`), a page on
+  the models and task lists, and the citation of the published paper.
+
+## 0.2.0 (2026-12-21)
 
 - Context-aware scoring: every alternative route and enzyme complex of a task is scored (`--mapping-strategy
   context-aware`), with a route database per model and a local web visualizer.
