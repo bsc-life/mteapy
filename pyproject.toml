@@ -35,6 +35,7 @@ mtea-web = "mteapy.webapp.cli:main"
 [project.urls]
 "Homepage" = "https://github.com/bsc-life/mteapy"
 "Bug Tracker" = "https://github.com/bsc-life/mteapy/issues"
+"Documentation" = "https://mteapy.readthedocs.io/"
 
 [project.optional-dependencies]
 test = ["pytest", "httpx"]

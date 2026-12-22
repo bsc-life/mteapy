@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Package metadata: link to the documentation.
+
 ## 0.3.0 (2026-12-22)
 
 - TAS: `--extended_output FILE.npz` (every tied winning route per task x sample, with the route to reaction mapping and a
